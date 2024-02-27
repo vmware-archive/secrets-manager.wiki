@@ -73,37 +73,37 @@
 				
 				<option value="file8">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/handle/spiffe.go (0.0%)</option>
 				
-				<option value="file9">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/audit.go (0.0%)</option>
+				<option value="file9">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/delete/delete.go (0.0%)</option>
 				
-				<option value="file10">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/crypto.go (0.0%)</option>
+				<option value="file10">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/fetch/fetch.go (0.0%)</option>
 				
-				<option value="file11">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/delete.go (0.0%)</option>
+				<option value="file11">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/initialization/initialization.go (0.0%)</option>
 				
-				<option value="file12">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/extract.go (0.0%)</option>
+				<option value="file12">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/crypto/crypto.go (0.0%)</option>
 				
-				<option value="file13">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/fetch.go (0.0%)</option>
+				<option value="file13">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/extract/extract.go (0.0%)</option>
 				
-				<option value="file14">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/http.go (0.0%)</option>
+				<option value="file14">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/handle/response.go (0.0%)</option>
 				
-				<option value="file15">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/initialization.go (0.0%)</option>
+				<option value="file15">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/http/http.go (0.0%)</option>
 				
-				<option value="file16">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/json.go (0.0%)</option>
+				<option value="file16">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/journal/audit.go (0.0%)</option>
 				
-				<option value="file17">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/k8s.go (0.0%)</option>
+				<option value="file17">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/json/json.go (0.0%)</option>
 				
-				<option value="file18">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/list-impl.go (0.0%)</option>
+				<option value="file18">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/state/state.go (0.0%)</option>
 				
-				<option value="file19">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/list.go (0.0%)</option>
+				<option value="file19">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation/validation.go (0.0%)</option>
 				
-				<option value="file20">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/receive.go (0.0%)</option>
+				<option value="file20">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/k8s/k8s.go (0.0%)</option>
 				
-				<option value="file21">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/response.go (0.0%)</option>
+				<option value="file21">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/list/impl.go (0.0%)</option>
 				
-				<option value="file22">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/secret.go (0.0%)</option>
+				<option value="file22">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/list/list.go (0.0%)</option>
 				
-				<option value="file23">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/state.go (0.0%)</option>
+				<option value="file23">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/receive/receive.go (0.0%)</option>
 				
-				<option value="file24">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/validation.go (0.0%)</option>
+				<option value="file24">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/secret/secret.go (0.0%)</option>
 				
 				<option value="file25">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/server.go (0.0%)</option>
 				
@@ -877,7 +877,13 @@ import (
         "net/http"
 
         "github.com/spiffe/go-spiffe/v2/workloadapi"
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route"
+
+        deleteRoute "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/delete"
+        fetchRoute "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/fetch"
+        initializationRoute "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/initialization"
+        listRoute "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/list"
+        receiveRoute "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/receive"
+        secretRoute "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/secret"
         "github.com/vmware-tanzu/secrets-manager/core/crypto"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
         "github.com/vmware-tanzu/secrets-manager/core/validation"
@@ -938,13 +944,13 @@ func InitializeRoutes(source *workloadapi.X509Source) <span class="cov0" title="
                 // Calling it from anywhere else will error out.
                 if r.Method == http.MethodGet &amp;&amp; p == "/sentinel/v1/secrets" </span><span class="cov0" title="0">{
                         log.DebugLn(&amp;cid, "Handler: will list")
-                        route.List(cid, w, r, sid)
+                        listRoute.List(cid, w, r, sid)
                         return
                 }</span>
 
                 <span class="cov0" title="0">if r.Method == http.MethodGet &amp;&amp; p == "/sentinel/v1/secrets?reveal=true" </span><span class="cov0" title="0">{
                         log.DebugLn(&amp;cid, "Handler: will list encrypted secrets")
-                        route.ListEncrypted(cid, w, r, sid)
+                        listRoute.ListEncrypted(cid, w, r, sid)
                         return
                 }</span>
 
@@ -953,7 +959,7 @@ func InitializeRoutes(source *workloadapi.X509Source) <span class="cov0" title="
                 // Calling it from anywhere else will error out.
                 <span class="cov0" title="0">if r.Method == http.MethodPost &amp;&amp; p == "/sentinel/v1/secrets" </span><span class="cov0" title="0">{
                         log.DebugLn(&amp;cid, "Handler:/sentinel/v1/secrets will secret")
-                        route.Secret(cid, w, r, sid)
+                        secretRoute.Secret(cid, w, r, sid)
                         return
                 }</span>
 
@@ -962,7 +968,7 @@ func InitializeRoutes(source *workloadapi.X509Source) <span class="cov0" title="
                 // Calling it from anywhere else will error out.
                 <span class="cov0" title="0">if r.Method == http.MethodDelete &amp;&amp; p == "/sentinel/v1/secrets" </span><span class="cov0" title="0">{
                         log.DebugLn(&amp;cid, "Handler:/sentinel/v1/secrets will delete")
-                        route.Delete(cid, w, r, sid)
+                        deleteRoute.Delete(cid, w, r, sid)
                         return
                 }</span>
 
@@ -972,7 +978,7 @@ func InitializeRoutes(source *workloadapi.X509Source) <span class="cov0" title="
                 // error out.
                 <span class="cov0" title="0">if r.Method == http.MethodGet &amp;&amp; p == "/workload/v1/secrets" </span><span class="cov0" title="0">{
                         log.DebugLn(&amp;cid, "Handler:/workload/v1/secrets: will fetch")
-                        route.Fetch(cid, w, r, sid)
+                        fetchRoute.Fetch(cid, w, r, sid)
                         return
                 }</span>
 
@@ -983,7 +989,7 @@ func InitializeRoutes(source *workloadapi.X509Source) <span class="cov0" title="
                 // to be able to set a new key.
                 <span class="cov0" title="0">if r.Method == http.MethodPost &amp;&amp; p == "/sentinel/v1/keys" </span><span class="cov0" title="0">{
                         log.DebugLn(&amp;cid, "Handler: will receive keys")
-                        route.ReceiveKeys(cid, w, r, sid)
+                        receiveRoute.Keys(cid, w, r, sid)
                         return
                 }</span>
 
@@ -992,7 +998,7 @@ func InitializeRoutes(source *workloadapi.X509Source) <span class="cov0" title="
                                 &amp;cid,
                                 "Handler:/sentinel/v1/init-completed: will mark init completion",
                         )
-                        route.InitComplete(cid, w, r, sid)
+                        initializationRoute.InitComplete(cid, w, r, sid)
                         return
                 }</span>
 
@@ -1001,7 +1007,7 @@ func InitializeRoutes(source *workloadapi.X509Source) <span class="cov0" title="
                 w.WriteHeader(http.StatusBadRequest)
                 _, err = io.WriteString(w, "")
                 if err != nil </span><span class="cov0" title="0">{
-                        log.WarnLn(&amp;cid, "Problem writing response", err.Error())
+                        log.WarnLn(&amp;cid, "Problem writing response:", err.Error())
                         return
                 }</span>
         })
@@ -1053,122 +1059,11 @@ func spiffeIdFromRequest(r *http.Request) (*spiffeid.ID, error) <span class="cov
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package route
-
-import (
-        "net/http"
-        
-        "github.com/vmware-tanzu/secrets-manager/core/audit"
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        reqres "github.com/vmware-tanzu/secrets-manager/core/entity/reqres/safe/v1"
-)
-
-func createDefaultJournalEntry(cid, spiffeid string,
-        r *http.Request) audit.JournalEntry <span class="cov0" title="0">{
-        return audit.JournalEntry{
-                CorrelationId: cid,
-                Entity:        reqres.SecretFetchRequest{},
-                Method:        r.Method,
-                Url:           r.RequestURI,
-                SpiffeId:      spiffeid,
-                Event:         event.Enter,
-        }
-}</span>
-</pre>
-		
-		<pre class="file" id="file10" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets… secret
-&gt;/
-&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package route
-
-import (
-        "io"
-        "net/http"
-
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state"
-        "github.com/vmware-tanzu/secrets-manager/core/audit"
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-func encryptValue(cid string, value string, j audit.JournalEntry,
-        w http.ResponseWriter) <span class="cov0" title="0">{
-        if value == "" </span><span class="cov0" title="0">{
-                j.Event = event.NoValue
-                audit.Log(j)
-
-                w.WriteHeader(http.StatusBadRequest)
-                _, err := io.WriteString(w, "")
-
-                if err != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
-                }</span>
-
-                <span class="cov0" title="0">return</span>
-        }
-
-        <span class="cov0" title="0">encrypted, err := state.EncryptValue(value)
-        if err != nil </span><span class="cov0" title="0">{
-                j.Event = event.EncryptionFailed
-                audit.Log(j)
-
-                w.WriteHeader(http.StatusInternalServerError)
-                _, err2 := io.WriteString(w, "")
-                if err2 != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err2.Error())
-                }</span>
-
-                <span class="cov0" title="0">return</span>
-        }
-
-        <span class="cov0" title="0">_, err = io.WriteString(w, encrypted)
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
-        }</span>
-        <span class="cov0" title="0">return</span>
-}
-
-func decryptValue(cid string, value string, j audit.JournalEntry,
-        w http.ResponseWriter) (string, bool) <span class="cov0" title="0">{
-        decrypted, err := state.DecryptValue(value)
-        if err != nil </span><span class="cov0" title="0">{
-                j.Event = event.DecryptionFailed
-                audit.Log(j)
-
-                w.WriteHeader(http.StatusInternalServerError)
-                _, err := io.WriteString(w, "")
-                if err != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
-                }</span>
-
-                <span class="cov0" title="0">return "", true</span>
-        }
-
-        <span class="cov0" title="0">return decrypted, false</span>
-}
-</pre>
-		
-		<pre class="file" id="file11" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets… secret
-&gt;/
-&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package route
+package delete
 
 import (
         "encoding/json"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation"
         "io"
         "net/http"
 
@@ -1204,7 +1099,7 @@ func Delete(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
                 Event:         event.Enter,
         }
 
-        if !isSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
+        if !validation.IsSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
                 return
         }</span>
 
@@ -1284,7 +1179,7 @@ func Delete(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
 }
 </pre>
 		
-		<pre class="file" id="file12" style="display: none">/*
+		<pre class="file" id="file10" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -1294,70 +1189,15 @@ func Delete(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package route
-
-import (
-        "encoding/json"
-        "strings"
-
-        entity "github.com/vmware-tanzu/secrets-manager/core/entity/data/v1"
-        "github.com/vmware-tanzu/secrets-manager/core/env"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-func getWorkloadIDAndParts(spiffeid string) (string, []string) <span class="cov0" title="0">{
-        tmp := strings.Replace(spiffeid, env.WorkloadSpiffeIdPrefix(), "", 1)
-        parts := strings.Split(tmp, "/")
-        if len(parts) &gt; 0 </span><span class="cov0" title="0">{
-                return parts[0], parts
-        }</span>
-        <span class="cov0" title="0">return "", nil</span>
-}
-
-func getSecretValue(cid string, secret *entity.SecretStored) string <span class="cov0" title="0">{
-        if secret.ValueTransformed != "" </span><span class="cov0" title="0">{
-                log.TraceLn(&amp;cid, "Fetch: using transformed value")
-                return secret.ValueTransformed
-        }</span>
-
-        // This part is for backwards compatibility.
-        // It probably won’t execute because `secret.ValueTransformed` will
-        // always be set.
-
-        <span class="cov0" title="0">log.TraceLn(&amp;cid, "Fetch: using raw value")
-
-        if len(secret.Values) == 1 </span><span class="cov0" title="0">{
-                return secret.Values[0]
-        }</span>
-
-        <span class="cov0" title="0">jsonData, err := json.Marshal(secret.Values)
-        if err != nil </span><span class="cov0" title="0">{
-                log.WarnLn(&amp;cid, "Fetch: Problem marshaling values", err.Error())
-        }</span> else<span class="cov0" title="0"> {
-                return string(jsonData)
-        }</span>
-
-        <span class="cov0" title="0">return ""</span>
-}
-</pre>
-		
-		<pre class="file" id="file13" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets… secret
-&gt;/
-&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package route
+package fetch
 
 import (
         "fmt"
         "net/http"
         "time"
 
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/extract"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/handle"
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state"
         "github.com/vmware-tanzu/secrets-manager/core/audit"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
@@ -1396,7 +1236,7 @@ func Fetch(cid string, w http.ResponseWriter, r *http.Request, spiffeid string) 
 
         // Only workloads can fetch.
         if !validation.IsWorkload(spiffeid) </span><span class="cov0" title="0">{
-                handleBadSvidResponse(cid, w, spiffeid, j)
+                handle.BadSvidResponse(cid, w, spiffeid, j)
                 return
         }</span>
 
@@ -1411,9 +1251,9 @@ func Fetch(cid string, w http.ResponseWriter, r *http.Request, spiffeid string) 
 
         <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: preparing request")
 
-        workloadId, parts := getWorkloadIDAndParts(spiffeid)
+        workloadId, parts := extract.WorkloadIDAndParts(spiffeid)
         if len(parts) == 0 </span><span class="cov0" title="0">{
-                handleBadPeerSvidResponse(cid, w, spiffeid, j)
+                handle.BadPeerSvidResponse(cid, w, spiffeid, j)
                 return
         }</span>
 
@@ -1426,13 +1266,13 @@ func Fetch(cid string, w http.ResponseWriter, r *http.Request, spiffeid string) 
 
         // If secret does not exist, send an empty response.
         if secret == nil </span><span class="cov0" title="0">{
-                handleNoSecretResponse(cid, w, j)
+                handle.NoSecretResponse(cid, w, j)
                 return
         }</span>
 
         <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: will send. workload id:", workloadId)
 
-        value := getSecretValue(cid, secret)
+        value := extract.SecretValue(cid, secret)
 
         // RFC3339 is what Go uses internally when marshaling dates.
         // Choosing it to be consistent.
@@ -1442,11 +1282,11 @@ func Fetch(cid string, w http.ResponseWriter, r *http.Request, spiffeid string) 
                 Updated: fmt.Sprintf("\"%s\"", secret.Updated.Format(time.RFC3339)),
         }
 
-        handleSuccessResponse(cid, w, j, sfr)</span>
+        handle.SuccessResponse(cid, w, j, sfr)</span>
 }
 </pre>
 		
-		<pre class="file" id="file14" style="display: none">/*
+		<pre class="file" id="file11" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -1456,62 +1296,13 @@ func Fetch(cid string, w http.ResponseWriter, r *http.Request, spiffeid string) 
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package route
-
-import (
-        "io"
-        "net/http"
-        
-        "github.com/vmware-tanzu/secrets-manager/core/audit"
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-func readBody(cid string, r *http.Request, w http.ResponseWriter,
-        j audit.JournalEntry) []byte <span class="cov0" title="0">{
-        body, err := io.ReadAll(r.Body)
-        if err != nil </span><span class="cov0" title="0">{
-                j.Event = event.BrokenBody
-                audit.Log(j)
-
-                w.WriteHeader(http.StatusBadRequest)
-                _, err2 := io.WriteString(w, "")
-                if err2 != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err2.Error())
-                }</span>
-
-                <span class="cov0" title="0">return nil</span>
-        }
-
-        <span class="cov0" title="0">defer func(b io.ReadCloser) </span><span class="cov0" title="0">{
-                if b == nil </span><span class="cov0" title="0">{
-                        return
-                }</span>
-                <span class="cov0" title="0">err := b.Close()
-                if err != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Secret: Problem closing body", err.Error())
-                }</span>
-        }(r.Body)
-
-        <span class="cov0" title="0">return body</span>
-}
-</pre>
-		
-		<pre class="file" id="file15" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets… secret
-&gt;/
-&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package route
+package initialization
 
 import (
         "net/http"
 
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/handle"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/k8s"
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state"
         "github.com/vmware-tanzu/secrets-manager/core/audit"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
@@ -1545,7 +1336,7 @@ func InitComplete(cid string, w http.ResponseWriter, r *http.Request, spiffeid s
         audit.Log(j)
 
         if !validation.IsSentinel(spiffeid) </span><span class="cov0" title="0">{
-                handleBadSvidResponse(cid, w, spiffeid, j)
+                handle.BadSvidResponse(cid, w, spiffeid, j)
                 return
         }</span>
 
@@ -1560,7 +1351,7 @@ func InitComplete(cid string, w http.ResponseWriter, r *http.Request, spiffeid s
 
         <span class="cov0" title="0">log.DebugLn(&amp;cid, "InitComplete: preparing request")
 
-        err := markInitializationSecretAsCompleted()
+        err := k8s.MarkInitializationSecretAsCompleted()
         if err != nil </span><span class="cov0" title="0">{
                 log.WarnLn(
                         &amp;cid,
@@ -1571,7 +1362,311 @@ func InitComplete(cid string, w http.ResponseWriter, r *http.Request, spiffeid s
 
         <span class="cov0" title="0">icr := reqres.SentinelInitCompleteResponse{}
 
-        handleInitCompleteSuccessResponse(cid, w, j, icr)</span>
+        handle.InitCompleteSuccessResponse(cid, w, j, icr)</span>
+}
+</pre>
+		
+		<pre class="file" id="file12" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets… secret
+&gt;/
+&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package crypto
+
+import (
+        "io"
+        "net/http"
+
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state"
+        "github.com/vmware-tanzu/secrets-manager/core/audit"
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+func Encrypt(cid string, value string, j audit.JournalEntry,
+        w http.ResponseWriter) <span class="cov0" title="0">{
+        if value == "" </span><span class="cov0" title="0">{
+                j.Event = event.NoValue
+                audit.Log(j)
+
+                w.WriteHeader(http.StatusBadRequest)
+                _, err := io.WriteString(w, "")
+
+                if err != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
+                }</span>
+
+                <span class="cov0" title="0">return</span>
+        }
+
+        <span class="cov0" title="0">encrypted, err := state.EncryptValue(value)
+        if err != nil </span><span class="cov0" title="0">{
+                j.Event = event.EncryptionFailed
+                audit.Log(j)
+
+                w.WriteHeader(http.StatusInternalServerError)
+                _, err2 := io.WriteString(w, "")
+                if err2 != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err2.Error())
+                }</span>
+
+                <span class="cov0" title="0">return</span>
+        }
+
+        <span class="cov0" title="0">_, err = io.WriteString(w, encrypted)
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
+        }</span>
+        <span class="cov0" title="0">return</span>
+}
+
+func Decrypt(cid string, value string, j audit.JournalEntry,
+        w http.ResponseWriter) (string, bool) <span class="cov0" title="0">{
+        decrypted, err := state.DecryptValue(value)
+        if err != nil </span><span class="cov0" title="0">{
+                j.Event = event.DecryptionFailed
+                audit.Log(j)
+
+                w.WriteHeader(http.StatusInternalServerError)
+                _, err := io.WriteString(w, "")
+                if err != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
+                }</span>
+
+                <span class="cov0" title="0">return "", true</span>
+        }
+
+        <span class="cov0" title="0">return decrypted, false</span>
+}
+</pre>
+		
+		<pre class="file" id="file13" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets… secret
+&gt;/
+&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package extract
+
+import (
+        "encoding/json"
+        "strings"
+
+        entity "github.com/vmware-tanzu/secrets-manager/core/entity/data/v1"
+        "github.com/vmware-tanzu/secrets-manager/core/env"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+func WorkloadIDAndParts(spiffeid string) (string, []string) <span class="cov0" title="0">{
+        tmp := strings.Replace(spiffeid, env.WorkloadSpiffeIdPrefix(), "", 1)
+        parts := strings.Split(tmp, "/")
+        if len(parts) &gt; 0 </span><span class="cov0" title="0">{
+                return parts[0], parts
+        }</span>
+        <span class="cov0" title="0">return "", nil</span>
+}
+
+func SecretValue(cid string, secret *entity.SecretStored) string <span class="cov0" title="0">{
+        if secret.ValueTransformed != "" </span><span class="cov0" title="0">{
+                log.TraceLn(&amp;cid, "Fetch: using transformed value")
+                return secret.ValueTransformed
+        }</span>
+
+        // This part is for backwards compatibility.
+        // It probably won’t execute because `secret.ValueTransformed` will
+        // always be set.
+
+        <span class="cov0" title="0">log.TraceLn(&amp;cid, "Fetch: using raw value")
+
+        if len(secret.Values) == 1 </span><span class="cov0" title="0">{
+                return secret.Values[0]
+        }</span>
+
+        <span class="cov0" title="0">jsonData, err := json.Marshal(secret.Values)
+        if err != nil </span><span class="cov0" title="0">{
+                log.WarnLn(&amp;cid, "Fetch: Problem marshaling values", err.Error())
+        }</span> else<span class="cov0" title="0"> {
+                return string(jsonData)
+        }</span>
+
+        <span class="cov0" title="0">return ""</span>
+}
+</pre>
+		
+		<pre class="file" id="file14" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets… secret
+&gt;/
+&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package handle
+
+import (
+        "encoding/json"
+        "github.com/vmware-tanzu/secrets-manager/core/audit"
+        reqres "github.com/vmware-tanzu/secrets-manager/core/entity/reqres/safe/v1"
+        "io"
+        "net/http"
+
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+func BadSvidResponse(cid string, w http.ResponseWriter, spiffeid string,
+        j audit.JournalEntry,
+) <span class="cov0" title="0">{
+        j.Event = event.BadSpiffeId
+        audit.Log(j)
+
+        log.DebugLn(&amp;cid, "Fetch: bad spiffeid", spiffeid)
+
+        w.WriteHeader(http.StatusBadRequest)
+        _, err := io.WriteString(w, "")
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Fetch: Problem sending response", err.Error())
+        }</span>
+}
+
+func BadPeerSvidResponse(cid string, w http.ResponseWriter,
+        spiffeid string, j audit.JournalEntry,
+) <span class="cov0" title="0">{
+        j.Event = event.BadPeerSvid
+        audit.Log(j)
+
+        w.WriteHeader(http.StatusBadRequest)
+        _, err := io.WriteString(w, "")
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Fetch: Problem with spiffeid", spiffeid)
+        }</span>
+}
+
+func NoSecretResponse(cid string, w http.ResponseWriter,
+        j audit.JournalEntry,
+) <span class="cov0" title="0">{
+        j.Event = event.NoSecret
+        audit.Log(j)
+
+        w.WriteHeader(http.StatusNotFound)
+        _, err2 := io.WriteString(w, "")
+        if err2 != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Fetch: Problem sending response", err2.Error())
+        }</span>
+}
+
+func InitCompleteSuccessResponse(cid string, w http.ResponseWriter,
+        j audit.JournalEntry, sfr reqres.SentinelInitCompleteResponse) <span class="cov0" title="0">{
+        j.Event = event.Ok
+        j.Entity = sfr
+        audit.Log(j)
+
+        resp, err := json.Marshal(sfr)
+        if err != nil </span><span class="cov0" title="0">{
+                w.WriteHeader(http.StatusInternalServerError)
+                _, err2 := io.WriteString(w, "Problem unmarshalling response")
+                if err2 != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Problem sending response", err2.Error())
+                }</span>
+                <span class="cov0" title="0">return</span>
+        }
+
+        <span class="cov0" title="0">log.DebugLn(&amp;cid, "before response")
+
+        _, err = io.WriteString(w, string(resp))
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Problem sending response", err.Error())
+        }</span>
+
+        <span class="cov0" title="0">log.DebugLn(&amp;cid, "after response")</span>
+}
+
+func SuccessResponse(cid string, w http.ResponseWriter,
+        j audit.JournalEntry, sfr reqres.SecretFetchResponse) <span class="cov0" title="0">{
+        j.Event = event.Ok
+        j.Entity = sfr
+        audit.Log(j)
+
+        resp, err := json.Marshal(sfr)
+        if err != nil </span><span class="cov0" title="0">{
+                w.WriteHeader(http.StatusInternalServerError)
+                _, err2 := io.WriteString(w, "Problem unmarshalling response")
+                if err2 != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Fetch: Problem sending response", err2.Error())
+                }</span>
+                <span class="cov0" title="0">return</span>
+        }
+
+        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: before response")
+
+        _, err = io.WriteString(w, string(resp))
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Problem sending response", err.Error())
+        }</span>
+
+        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: after response")</span>
+}
+</pre>
+		
+		<pre class="file" id="file15" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets… secret
+&gt;/
+&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package http
+
+import (
+        "io"
+        "net/http"
+
+        "github.com/vmware-tanzu/secrets-manager/core/audit"
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+func ReadBody(cid string, r *http.Request, w http.ResponseWriter,
+        j audit.JournalEntry) []byte <span class="cov0" title="0">{
+        body, err := io.ReadAll(r.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                j.Event = event.BrokenBody
+                audit.Log(j)
+
+                w.WriteHeader(http.StatusBadRequest)
+                _, err2 := io.WriteString(w, "")
+                if err2 != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err2.Error())
+                }</span>
+
+                <span class="cov0" title="0">return nil</span>
+        }
+
+        <span class="cov0" title="0">defer func(b io.ReadCloser) </span><span class="cov0" title="0">{
+                if b == nil </span><span class="cov0" title="0">{
+                        return
+                }</span>
+                <span class="cov0" title="0">err := b.Close()
+                if err != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Secret: Problem closing body", err.Error())
+                }</span>
+        }(r.Body)
+
+        <span class="cov0" title="0">return body</span>
 }
 </pre>
 		
@@ -1585,7 +1680,40 @@ func InitComplete(cid string, w http.ResponseWriter, r *http.Request, spiffeid s
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package route
+package journal
+
+import (
+        "net/http"
+
+        "github.com/vmware-tanzu/secrets-manager/core/audit"
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        reqres "github.com/vmware-tanzu/secrets-manager/core/entity/reqres/safe/v1"
+)
+
+func CreateDefaultEntry(cid, spiffeid string,
+        r *http.Request) audit.JournalEntry <span class="cov0" title="0">{
+        return audit.JournalEntry{
+                CorrelationId: cid,
+                Entity:        reqres.SecretFetchRequest{},
+                Method:        r.Method,
+                Url:           r.RequestURI,
+                SpiffeId:      spiffeid,
+                Event:         event.Enter,
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file17" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets… secret
+&gt;/
+&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package json
 
 import (
         "encoding/json"
@@ -1598,7 +1726,7 @@ import (
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
 )
 
-func unmarshalRequest(cid string, body []byte, j audit.JournalEntry,
+func UnmarshalSecretUpsertRequest(cid string, body []byte, j audit.JournalEntry,
         w http.ResponseWriter) *reqres.SecretUpsertRequest <span class="cov0" title="0">{
         var sr reqres.SecretUpsertRequest
 
@@ -1619,7 +1747,7 @@ func unmarshalRequest(cid string, body []byte, j audit.JournalEntry,
         <span class="cov0" title="0">return &amp;sr</span>
 }
 
-func unmarshalKeyInputRequest(cid string, body []byte, j audit.JournalEntry,
+func UnmarshalKeyInputRequest(cid string, body []byte, j audit.JournalEntry,
         w http.ResponseWriter) *reqres.KeyInputRequest <span class="cov0" title="0">{
         var sr reqres.KeyInputRequest
 
@@ -1642,7 +1770,7 @@ func unmarshalKeyInputRequest(cid string, body []byte, j audit.JournalEntry,
 }
 </pre>
 		
-		<pre class="file" id="file17" style="display: none">/*
+		<pre class="file" id="file18" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -1652,7 +1780,93 @@ func unmarshalKeyInputRequest(cid string, body []byte, j audit.JournalEntry,
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package route
+package state
+
+import (
+        "io"
+        "net/http"
+
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state"
+        "github.com/vmware-tanzu/secrets-manager/core/audit"
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        entity "github.com/vmware-tanzu/secrets-manager/core/entity/data/v1"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+func RootKeySet() bool <span class="cov0" title="0">{
+        return state.RootKeySet()
+}</span>
+
+func Upsert(secretToStore entity.SecretStored,
+        appendValue bool, workloadId string, cid string,
+        j audit.JournalEntry, w http.ResponseWriter,
+) <span class="cov0" title="0">{
+        state.UpsertSecret(secretToStore, appendValue)
+        log.DebugLn(&amp;cid, "Secret:UpsertEnd: workloadId", workloadId)
+
+        j.Event = event.Ok
+        audit.Log(j)
+
+        _, err := io.WriteString(w, "OK")
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file19" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets… secret
+&gt;/
+&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package validation
+
+import (
+        "io"
+        "net/http"
+
+        "github.com/vmware-tanzu/secrets-manager/core/audit"
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+        "github.com/vmware-tanzu/secrets-manager/core/validation"
+)
+
+func IsSentinel(j audit.JournalEntry, cid string, w http.ResponseWriter, spiffeid string) bool <span class="cov0" title="0">{
+        audit.Log(j)
+
+        if validation.IsSentinel(spiffeid) </span><span class="cov0" title="0">{
+                return true
+        }</span>
+
+        <span class="cov0" title="0">j.Event = event.BadSpiffeId
+        audit.Log(j)
+
+        w.WriteHeader(http.StatusBadRequest)
+        _, err := io.WriteString(w, "")
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Delete: Problem sending response", err.Error())
+        }</span>
+
+        <span class="cov0" title="0">return false</span>
+}
+</pre>
+		
+		<pre class="file" id="file20" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets… secret
+&gt;/
+&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package k8s
 
 import (
         "context"
@@ -1665,7 +1879,7 @@ import (
         "k8s.io/client-go/rest"
 )
 
-func markInitializationSecretAsCompleted() error <span class="cov0" title="0">{
+func MarkInitializationSecretAsCompleted() error <span class="cov0" title="0">{
         config, err := rest.InClusterConfig()
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Wrap(err, "could not create client config")
@@ -1724,7 +1938,7 @@ func markInitializationSecretAsCompleted() error <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file18" style="display: none">/*
+		<pre class="file" id="file21" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -1734,7 +1948,7 @@ func markInitializationSecretAsCompleted() error <span class="cov0" title="0">{
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package route
+package list
 
 import (
         "encoding/json"
@@ -1742,6 +1956,7 @@ import (
         "net/http"
         "strings"
 
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation"
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state"
         "github.com/vmware-tanzu/secrets-manager/core/audit"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
@@ -1771,7 +1986,7 @@ func doList(cid string, w http.ResponseWriter, r *http.Request,
         audit.Log(j)
 
         // Only sentinel can list.
-        if !isSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
+        if !validation.IsSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
                 return
         }</span>
 
@@ -1877,7 +2092,7 @@ func doList(cid string, w http.ResponseWriter, r *http.Request,
 }
 </pre>
 		
-		<pre class="file" id="file19" style="display: none">/*
+		<pre class="file" id="file22" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -1887,7 +2102,7 @@ func doList(cid string, w http.ResponseWriter, r *http.Request,
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package route
+package list
 
 import (
         "net/http"
@@ -1917,7 +2132,7 @@ func ListEncrypted(cid string, w http.ResponseWriter, r *http.Request, spiffeid 
 }</span>
 </pre>
 		
-		<pre class="file" id="file20" style="display: none">/*
+		<pre class="file" id="file23" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -1927,13 +2142,17 @@ func ListEncrypted(cid string, w http.ResponseWriter, r *http.Request, spiffeid 
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package route
+package receive
 
 import (
         "io"
         "net/http"
         "strings"
 
+        httq "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/http"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/journal"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/json"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation"
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state"
         "github.com/vmware-tanzu/secrets-manager/core/audit"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
@@ -1941,27 +2160,27 @@ import (
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
 )
 
-func ReceiveKeys(cid string, w http.ResponseWriter, r *http.Request, spiffeid string) <span class="cov0" title="0">{
-        j := createDefaultJournalEntry(cid, spiffeid, r)
+func Keys(cid string, w http.ResponseWriter, r *http.Request, spiffeid string) <span class="cov0" title="0">{
+        j := journal.CreateDefaultEntry(cid, spiffeid, r)
         j.Entity = reqres.KeyInputRequest{}
         audit.Log(j)
 
-        if !isSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
+        if !validation.IsSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
                 j.Event = event.BadSpiffeId
                 audit.Log(j)
                 return
         }</span>
 
-        <span class="cov0" title="0">log.DebugLn(&amp;cid, "ReceiveKeys: sentinel spiffeid:", spiffeid)
+        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Keys: sentinel spiffeid:", spiffeid)
 
-        body := readBody(cid, r, w, j)
+        body := httq.ReadBody(cid, r, w, j)
         if body == nil </span><span class="cov0" title="0">{
                 j.Event = event.BadPayload
                 audit.Log(j)
                 return
         }</span>
 
-        <span class="cov0" title="0">ur := unmarshalKeyInputRequest(cid, body, j, w)
+        <span class="cov0" title="0">ur := json.UnmarshalKeyInputRequest(cid, body, j, w)
         if ur == nil </span><span class="cov0" title="0">{
                 j.Event = event.BadPayload
                 audit.Log(j)
@@ -1984,18 +2203,18 @@ func ReceiveKeys(cid string, w http.ResponseWriter, r *http.Request, spiffeid st
         <span class="cov0" title="0">keysCombined := agePrivateKey + "\n" + agePublicKey + "\n" + aesCipherKey
         state.SetRootKey(keysCombined)
 
-        log.DebugLn(&amp;cid, "ReceiveKeys: before response")
+        log.DebugLn(&amp;cid, "Keys: before response")
 
         _, err := io.WriteString(w, "OK")
         if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "ReceiveKeys: Problem sending response", err.Error())
+                log.InfoLn(&amp;cid, "Keys: Problem sending response", err.Error())
         }</span>
 
-        <span class="cov0" title="0">log.DebugLn(&amp;cid, "ReceiveKeys: after response")</span>
+        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Keys: after response")</span>
 }
 </pre>
 		
-		<pre class="file" id="file21" style="display: none">/*
+		<pre class="file" id="file24" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -2005,130 +2224,18 @@ func ReceiveKeys(cid string, w http.ResponseWriter, r *http.Request, spiffeid st
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package route
-
-import (
-        "encoding/json"
-        "github.com/vmware-tanzu/secrets-manager/core/audit"
-        reqres "github.com/vmware-tanzu/secrets-manager/core/entity/reqres/safe/v1"
-        "io"
-        "net/http"
-
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-func handleBadSvidResponse(cid string, w http.ResponseWriter, spiffeid string,
-        j audit.JournalEntry,
-) <span class="cov0" title="0">{
-        j.Event = event.BadSpiffeId
-        audit.Log(j)
-
-        log.DebugLn(&amp;cid, "Fetch: bad spiffeid", spiffeid)
-
-        w.WriteHeader(http.StatusBadRequest)
-        _, err := io.WriteString(w, "")
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Fetch: Problem sending response", err.Error())
-        }</span>
-}
-
-func handleBadPeerSvidResponse(cid string, w http.ResponseWriter,
-        spiffeid string, j audit.JournalEntry,
-) <span class="cov0" title="0">{
-        j.Event = event.BadPeerSvid
-        audit.Log(j)
-
-        w.WriteHeader(http.StatusBadRequest)
-        _, err := io.WriteString(w, "")
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Fetch: Problem with spiffeid", spiffeid)
-        }</span>
-}
-
-func handleNoSecretResponse(cid string, w http.ResponseWriter,
-        j audit.JournalEntry,
-) <span class="cov0" title="0">{
-        j.Event = event.NoSecret
-        audit.Log(j)
-
-        w.WriteHeader(http.StatusNotFound)
-        _, err2 := io.WriteString(w, "")
-        if err2 != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Fetch: Problem sending response", err2.Error())
-        }</span>
-}
-
-func handleInitCompleteSuccessResponse(cid string, w http.ResponseWriter,
-        j audit.JournalEntry, sfr reqres.SentinelInitCompleteResponse) <span class="cov0" title="0">{
-        j.Event = event.Ok
-        j.Entity = sfr
-        audit.Log(j)
-
-        resp, err := json.Marshal(sfr)
-        if err != nil </span><span class="cov0" title="0">{
-                w.WriteHeader(http.StatusInternalServerError)
-                _, err2 := io.WriteString(w, "Problem unmarshalling response")
-                if err2 != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Problem sending response", err2.Error())
-                }</span>
-                <span class="cov0" title="0">return</span>
-        }
-
-        <span class="cov0" title="0">log.DebugLn(&amp;cid, "before response")
-
-        _, err = io.WriteString(w, string(resp))
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Problem sending response", err.Error())
-        }</span>
-
-        <span class="cov0" title="0">log.DebugLn(&amp;cid, "after response")</span>
-}
-
-func handleSuccessResponse(cid string, w http.ResponseWriter,
-        j audit.JournalEntry, sfr reqres.SecretFetchResponse) <span class="cov0" title="0">{
-        j.Event = event.Ok
-        j.Entity = sfr
-        audit.Log(j)
-
-        resp, err := json.Marshal(sfr)
-        if err != nil </span><span class="cov0" title="0">{
-                w.WriteHeader(http.StatusInternalServerError)
-                _, err2 := io.WriteString(w, "Problem unmarshalling response")
-                if err2 != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Fetch: Problem sending response", err2.Error())
-                }</span>
-                <span class="cov0" title="0">return</span>
-        }
-
-        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: before response")
-
-        _, err = io.WriteString(w, string(resp))
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Problem sending response", err.Error())
-        }</span>
-
-        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: after response")</span>
-}
-</pre>
-		
-		<pre class="file" id="file22" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets… secret
-&gt;/
-&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package route
+package secret
 
 import (
         "net/http"
         "time"
 
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/crypto"
+        httq "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/http"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/journal"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/json"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/state"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation"
         "github.com/vmware-tanzu/secrets-manager/core/audit"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
         entity "github.com/vmware-tanzu/secrets-manager/core/entity/data/v1"
@@ -2150,10 +2257,10 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
                 return
         }</span>
 
-        <span class="cov0" title="0">j := createDefaultJournalEntry(cid, spiffeid, r)
+        <span class="cov0" title="0">j := journal.CreateDefaultEntry(cid, spiffeid, r)
         audit.Log(j)
 
-        if !isSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
+        if !validation.IsSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
                 j.Event = event.BadSpiffeId
                 audit.Log(j)
 
@@ -2162,7 +2269,7 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
 
         <span class="cov0" title="0">log.DebugLn(&amp;cid, "Secret: sentinel spiffeid:", spiffeid)
 
-        body := readBody(cid, r, w, j)
+        body := httq.ReadBody(cid, r, w, j)
         if body == nil </span><span class="cov0" title="0">{
                 j.Event = event.BadPayload
                 audit.Log(j)
@@ -2172,7 +2279,7 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
 
         <span class="cov0" title="0">log.DebugLn(&amp;cid, "Secret: Parsed request body")
 
-        ur := unmarshalRequest(cid, body, j, w)
+        ur := json.UnmarshalSecretUpsertRequest(cid, body, j, w)
         if ur == nil </span><span class="cov0" title="0">{
                 j.Event = event.BadPayload
                 audit.Log(j)
@@ -2198,7 +2305,7 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
 
         if workloadId == "" &amp;&amp; encrypt </span><span class="cov0" title="0">{
                 // has a side effect of sending response.
-                encryptValue(cid, value, j, w)
+                crypto.Encrypt(cid, value, j, w)
 
                 return
         }</span>
@@ -2222,7 +2329,7 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
 
         // `encrypt` means that the value is encrypted, so we need to decrypt it.
         <span class="cov0" title="0">if encrypt </span><span class="cov0" title="0">{
-                v, failed := decryptValue(cid, value, j, w)
+                v, failed := crypto.Decrypt(cid, value, j, w)
                 value = v
 
                 // If decryption failed, we already sent the response.
@@ -2278,89 +2385,7 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
                 ExpiresAfter: time.Time(exp),
         }
 
-        upsert(secretToStore, appendValue, workloadId, cid, j, w)</span>
-}
-</pre>
-		
-		<pre class="file" id="file23" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets… secret
-&gt;/
-&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package route
-
-import (
-        "io"
-        "net/http"
-
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state"
-        "github.com/vmware-tanzu/secrets-manager/core/audit"
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        entity "github.com/vmware-tanzu/secrets-manager/core/entity/data/v1"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-func upsert(secretToStore entity.SecretStored,
-        appendValue bool, workloadId string, cid string,
-        j audit.JournalEntry, w http.ResponseWriter,
-) <span class="cov0" title="0">{
-        state.UpsertSecret(secretToStore, appendValue)
-        log.DebugLn(&amp;cid, "Secret:UpsertEnd: workloadId", workloadId)
-
-        j.Event = event.Ok
-        audit.Log(j)
-
-        _, err := io.WriteString(w, "OK")
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
-        }</span>
-}
-</pre>
-		
-		<pre class="file" id="file24" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets… secret
-&gt;/
-&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package route
-
-import (
-        "io"
-        "net/http"
-
-        "github.com/vmware-tanzu/secrets-manager/core/audit"
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-        "github.com/vmware-tanzu/secrets-manager/core/validation"
-)
-
-func isSentinel(j audit.JournalEntry, cid string, w http.ResponseWriter, spiffeid string) bool <span class="cov0" title="0">{
-        audit.Log(j)
-
-        if validation.IsSentinel(spiffeid) </span><span class="cov0" title="0">{
-                return true
-        }</span>
-
-        <span class="cov0" title="0">j.Event = event.BadSpiffeId
-        audit.Log(j)
-
-        w.WriteHeader(http.StatusBadRequest)
-        _, err := io.WriteString(w, "")
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Delete: Problem sending response", err.Error())
-        }</span>
-
-        <span class="cov0" title="0">return false</span>
+        state.Upsert(secretToStore, appendValue, workloadId, cid, j, w)</span>
 }
 </pre>
 		
@@ -6288,16 +6313,16 @@ func SourceAcquisitionTimeoutForSafe() time.Duration <span class="cov0" title="0
 // BootstrapTimeoutForSafe returns the allowed time for VSecM Safe to wait
 // before killing the pod to retrieve an SVID, in time.Duration.
 // The interval is determined by the VSECM_SAFE_BOOTSTRAP_TIMEOUT environment
-// variable, with a default value of 30000 milliseconds if the variable is not
+// variable, with a default value of 300000 milliseconds if the variable is not
 // set or if there is an error in parsing the value.
 func BootstrapTimeoutForSafe() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SAFE_BOOTSTRAP_TIMEOUT")
         if p == "" </span><span class="cov8" title="1">{
-                p = "30000"
+                p = "300000"
         }</span>
         <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
         if err != nil </span><span class="cov8" title="1">{
-                return 30000 * time.Millisecond
+                return 300000 * time.Millisecond
         }</span>
         <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
