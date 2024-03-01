@@ -211,21 +211,23 @@
 				
 				<option value="file77">github.com/vmware-tanzu/secrets-manager/core/probe/probe.go (0.0%)</option>
 				
-				<option value="file78">github.com/vmware-tanzu/secrets-manager/core/system/wait.go (0.0%)</option>
+				<option value="file78">github.com/vmware-tanzu/secrets-manager/core/spiffe/spiffe.go (0.0%)</option>
 				
-				<option value="file79">github.com/vmware-tanzu/secrets-manager/core/template/template.go (90.0%)</option>
+				<option value="file79">github.com/vmware-tanzu/secrets-manager/core/system/wait.go (0.0%)</option>
 				
-				<option value="file80">github.com/vmware-tanzu/secrets-manager/core/validation/validation.go (100.0%)</option>
+				<option value="file80">github.com/vmware-tanzu/secrets-manager/core/template/template.go (90.0%)</option>
 				
-				<option value="file81">github.com/vmware-tanzu/secrets-manager/sdk/internal/timer/timer.go (0.0%)</option>
+				<option value="file81">github.com/vmware-tanzu/secrets-manager/core/validation/validation.go (100.0%)</option>
 				
-				<option value="file82">github.com/vmware-tanzu/secrets-manager/sdk/sentry/fetch.go (0.0%)</option>
+				<option value="file82">github.com/vmware-tanzu/secrets-manager/sdk/internal/timer/timer.go (0.0%)</option>
 				
-				<option value="file83">github.com/vmware-tanzu/secrets-manager/sdk/sentry/privates.go (0.0%)</option>
+				<option value="file83">github.com/vmware-tanzu/secrets-manager/sdk/sentry/fetch.go (0.0%)</option>
 				
-				<option value="file84">github.com/vmware-tanzu/secrets-manager/sdk/sentry/watch.go (0.0%)</option>
+				<option value="file84">github.com/vmware-tanzu/secrets-manager/sdk/sentry/privates.go (0.0%)</option>
 				
-				<option value="file85">github.com/vmware-tanzu/secrets-manager/sdk/startup/watch.go (0.0%)</option>
+				<option value="file85">github.com/vmware-tanzu/secrets-manager/sdk/sentry/watch.go (0.0%)</option>
+				
+				<option value="file86">github.com/vmware-tanzu/secrets-manager/sdk/startup/watch.go (0.0%)</option>
 				
 				</select>
 			</div>
@@ -278,7 +280,7 @@ func rootKeyTriplet(content string) (string, string, string) <span class="cov0" 
 }
 
 func keys() (string, string, string) <span class="cov0" title="0">{
-        p := env.KeyGenRootKeyPath()
+        p := env.RootKeyPathForKeyGen()
 
         content, err := os.ReadFile(p)
         if err != nil </span><span class="cov0" title="0">{
@@ -318,7 +320,7 @@ func decrypt(value []byte, algorithm crypto.Algorithm) (string, error) <span cla
 }
 
 func secrets() entity.SecretStringTimeListResponse <span class="cov0" title="0">{
-        p := env.KeyGenExportedSecretPath()
+        p := env.ExportedSecretPathForKeyGen()
 
         content, err := os.ReadFile(p)
         if err != nil </span><span class="cov0" title="0">{
@@ -1467,7 +1469,7 @@ import (
 )
 
 func WorkloadIDAndParts(spiffeid string) (string, []string) <span class="cov0" title="0">{
-        tmp := strings.Replace(spiffeid, env.WorkloadSpiffeIdPrefix(), "", 1)
+        tmp := strings.Replace(spiffeid, env.SpiffeIdPrefixForWorkload(), "", 1)
         parts := strings.Split(tmp, "/")
         if len(parts) &gt; 0 </span><span class="cov0" title="0">{
                 return parts[0], parts
@@ -2001,7 +2003,7 @@ func doList(cid string, w http.ResponseWriter, r *http.Request,
 
         <span class="cov0" title="0">log.TraceLn(&amp;cid, "List: after defer")
 
-        tmp := strings.Replace(spiffeid, env.SentinelSpiffeIdPrefix(), "", 1)
+        tmp := strings.Replace(spiffeid, env.SpiffeIdPrefixForSentinel(), "", 1)
         parts := strings.Split(tmp, "/")
 
         if len(parts) == 0 </span><span class="cov0" title="0">{
@@ -4202,78 +4204,113 @@ package safe
 
 import (
         "context"
-        "errors"
         "fmt"
         "io"
         "net/http"
         "net/url"
 
+        "github.com/pkg/errors"
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
         "github.com/spiffe/go-spiffe/v2/workloadapi"
+        "github.com/vmware-tanzu/secrets-manager/core/spiffe"
 
         "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/rpc"
         "github.com/vmware-tanzu/secrets-manager/core/validation"
 )
 
-func acquireSource(ctx context.Context) (*workloadapi.X509Source, bool) <span class="cov0" title="0">{
-        resultChan := make(chan *workloadapi.X509Source)
-        errorChan := make(chan error)
-
+// Check validates the connectivity to VSecM Safe by calling the “list secrets”
+// API and expecting a successful response. The successful return (`nil`) from this
+// method means that VSecM Safe is up, and VSecM Sentinel is able to establish
+// and authorized request and get a meaningful response body.
+//
+// Parameters:
+//   - ctx: Context used for operation cancellation and passing metadata such as
+//     "correlationId" for logging purposes.
+//   - source: A pointer to a workloadapi.X509Source that provides the necessary
+//     credentials for mTLS communication.
+//
+// Returns:
+//   - An error if the validation fails, the workload source is nil, there's an
+//     issue with constructing the API endpoint URL, problems occur during the HTTP
+//     request to the VSecM Safe API endpoint, or the response body cannot be read.
+//     The error includes a descriptive message indicating the nature of the failure.
+func Check(ctx context.Context, source *workloadapi.X509Source) error <span class="cov0" title="0">{
         cid := ctx.Value("correlationId").(*string)
 
-        go func() </span><span class="cov0" title="0">{
-                source, err := workloadapi.NewX509Source(
-                        ctx, workloadapi.WithClientOptions(
-                                workloadapi.WithAddr(env.SpiffeSocketUrl()),
-                        ),
+        if source == nil </span><span class="cov0" title="0">{
+                return errors.New("check: Workload source is nil")
+        }</span>
+
+        <span class="cov0" title="0">authorizer := tlsconfig.AdaptMatcher(func(id spiffeid.ID) error </span><span class="cov0" title="0">{
+                if validation.IsSafe(id.String()) </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                <span class="cov0" title="0">return errors.New(
+                        "I don’t know you, and it’s crazy: '" + id.String() + "'",
+                )</span>
+        })
+
+        <span class="cov0" title="0">safeUrl := "/sentinel/v1/secrets"
+
+        p, err := url.JoinPath(env.EndpointUrlForSafe(), safeUrl)
+        if err != nil </span><span class="cov0" title="0">{
+                return errors.Wrap(
+                        err,
+                        "check: I am having problem generating VSecM Safe secrets api endpoint URL",
                 )
+        }</span>
 
-                if err != nil </span><span class="cov0" title="0">{
-                        errorChan &lt;- err
-                        return
-                }</span>
-
-                <span class="cov0" title="0">svid, err := source.GetX509SVID()
-                if err != nil </span><span class="cov0" title="0">{
-                        log.ErrorLn(cid,
-                                "acquireSource: I am having trouble fetching my identity from SPIRE.")
-                        log.ErrorLn(cid,
-                                "acquireSource: I won’t proceed until you put me in a secured container.")
-                        errorChan &lt;- err
-                        return
-                }</span>
-
-                // Make sure that the binary is enclosed in a Pod that we trust.
-                <span class="cov0" title="0">if !validation.IsSentinel(svid.ID.String()) </span><span class="cov0" title="0">{
-                        log.ErrorLn(cid,
-                                "acquireSource: I don’t know you, and it’s crazy: '"+svid.ID.String()+"'")
-                        log.ErrorLn(cid,
-                                "acquireSource: `safe` can only run from within the Sentinel container.")
-                        errorChan &lt;- errors.New("acquireSource: I don’t know you, and it’s crazy: '" + svid.ID.String() + "'")
-                        return
-                }</span>
-
-                <span class="cov0" title="0">resultChan &lt;- source</span>
-        }()
-
-        <span class="cov0" title="0">select </span>{
-        case source := &lt;-resultChan:<span class="cov0" title="0">
-                return source, true</span>
-        case err := &lt;-errorChan:<span class="cov0" title="0">
-                log.ErrorLn(cid, "acquireSource: I cannot execute command because I cannot talk to SPIRE.", err.Error())
-                return nil, false</span>
-        case &lt;-ctx.Done():<span class="cov0" title="0">
-                log.ErrorLn(cid, "acquireSource: Operation was cancelled.")
-                return nil, false</span>
+        <span class="cov0" title="0">tlsConfig := tlsconfig.MTLSClientConfig(source, source, authorizer)
+        client := &amp;http.Client{
+                Transport: &amp;http.Transport{
+                        TLSClientConfig: tlsConfig,
+                },
         }
+
+        r, err := client.Get(p)
+        if err != nil </span><span class="cov0" title="0">{
+                return errors.Wrap(
+                        err, "check: Problem connecting to VSecM Safe API endpoint URL",
+                )
+        }</span>
+
+        <span class="cov0" title="0">defer func(b io.ReadCloser) </span><span class="cov0" title="0">{
+                if b == nil </span><span class="cov0" title="0">{
+                        return
+                }</span>
+                <span class="cov0" title="0">err := b.Close()
+                if err != nil </span><span class="cov0" title="0">{
+                        log.ErrorLn(cid, "Get: Problem closing request body.")
+                }</span>
+        }(r.Body)
+
+        <span class="cov0" title="0">_, err = io.ReadAll(r.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                return errors.Wrap(
+                        err, "check: Unable to read the response body from VSecM Safe",
+                )
+        }</span>
+
+        <span class="cov0" title="0">return nil</span>
 }
 
+// Get retrieves secrets from a VSecM Safe API endpoint based on the context and
+// whether encrypted secrets should be shown.
+// The function uses SPIFFE for secure communication, establishing mTLS with
+// the server.
+//
+// Parameters:
+//   - ctx: Context used for operation cancellation and passing metadata across
+//     API boundaries. It must contain a "correlationId" value.
+//   - showEncryptedSecrets: A boolean flag indicating whether to retrieve
+//     encrypted secrets. If true, secrets are shown in encrypted form.
 func Get(ctx context.Context, showEncryptedSecrets bool) <span class="cov0" title="0">{
         cid := ctx.Value("correlationId").(*string)
 
-        source, proceed := acquireSource(ctx)
+        source, proceed := spiffe.AcquireSourceForSentinel(ctx)
         defer func() </span><span class="cov0" title="0">{
                 if source == nil </span><span class="cov0" title="0">{
                         return
@@ -4364,6 +4401,7 @@ import (
         "encoding/json"
         "errors"
         "fmt"
+        "github.com/vmware-tanzu/secrets-manager/core/spiffe"
         "io"
         "net/http"
         "net/url"
@@ -4552,7 +4590,7 @@ func PostInitializationComplete(parentContext context.Context) <span class="cov0
         proceedChan := make(chan bool)
 
         go func() </span><span class="cov0" title="0">{
-                source, proceed := acquireSource(ctxWithTimeout)
+                source, proceed := spiffe.AcquireSourceForSentinel(ctxWithTimeout)
                 sourceChan &lt;- source
                 proceedChan &lt;- proceed
         }</span>()
@@ -4624,7 +4662,7 @@ func Post(parentContext context.Context,
         proceedChan := make(chan bool)
 
         go func() </span><span class="cov0" title="0">{
-                source, proceed := acquireSource(ctxWithTimeout)
+                source, proceed := spiffe.AcquireSourceForSentinel(ctxWithTimeout)
                 sourceChan &lt;- source
                 proceedChan &lt;- proceed
         }</span>()
@@ -5772,12 +5810,12 @@ import (
         "time"
 )
 
-// InitContainerPollInterval returns the time interval between each poll in the
+// PollIntervalForInitContainer returns the time interval between each poll in the
 // Watch function. The interval is specified in milliseconds as the
 // VSECM_INIT_CONTAINER_POLL_INTERVAL environment variable.  If the environment
 // variable is not set or is not a valid integer value, the function returns the
 // default interval of 5000 milliseconds.
-func InitContainerPollInterval() time.Duration <span class="cov8" title="1">{
+func PollIntervalForInitContainer() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_INIT_CONTAINER_POLL_INTERVAL")
         if p == "" </span><span class="cov8" title="1">{
                 p = "5000"
@@ -5796,7 +5834,7 @@ import (
         "os"
 )
 
-// KeyGenRootKeyPath returns the root key path. Root key is used to decrypt
+// RootKeyPathForKeyGen returns the root key path. Root key is used to decrypt
 // VSecM-encrypted secrets.
 // It reads the environment variable VSECM_KEYGEN_ROOT_KEY_PATH to determine
 // the path.
@@ -5805,7 +5843,7 @@ import (
 // Returns:
 //
 //        string: The path to the root key.
-func KeyGenRootKeyPath() string <span class="cov0" title="0">{
+func RootKeyPathForKeyGen() string <span class="cov0" title="0">{
         p := os.Getenv("VSECM_KEYGEN_ROOT_KEY_PATH")
         if p == "" </span><span class="cov0" title="0">{
                 return "/opt/vsecm/keys.txt"
@@ -5813,7 +5851,7 @@ func KeyGenRootKeyPath() string <span class="cov0" title="0">{
         <span class="cov0" title="0">return p</span>
 }
 
-// KeyGenExportedSecretPath returns the path where the exported secrets are stored.
+// ExportedSecretPathForKeyGen returns the path where the exported secrets are stored.
 // It reads the environment variable VSECM_KEYGEN_EXPORTED_SECRET_PATH to determine
 // the path.
 // If the environment variable is not set, it defaults to "/opt/vsecm/secrets.json".
@@ -5821,7 +5859,7 @@ func KeyGenRootKeyPath() string <span class="cov0" title="0">{
 // Returns:
 //
 //        string: The path to the exported secrets.
-func KeyGenExportedSecretPath() string <span class="cov0" title="0">{
+func ExportedSecretPathForKeyGen() string <span class="cov0" title="0">{
         p := os.Getenv("VSECM_KEYGEN_EXPORTED_SECRET_PATH")
         if p == "" </span><span class="cov0" title="0">{
                 return "/opt/vsecm/secrets.json"
@@ -5905,10 +5943,10 @@ import (
         "time"
 )
 
-// SidecarMaxPollInterval returns the maximum interval for polling by the
+// MaxPollIntervalForSidecar returns the maximum interval for polling by the
 // sidecar process. The value is read from the environment variable
 // `VSECM_SIDECAR_MAX_POLL_INTERVAL` or returns 300000 milliseconds as default.
-func SidecarMaxPollInterval() time.Duration <span class="cov8" title="1">{
+func MaxPollIntervalForSidecar() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SIDECAR_MAX_POLL_INTERVAL")
         if p == "" </span><span class="cov8" title="1">{
                 p = "300000"
@@ -5920,11 +5958,11 @@ func SidecarMaxPollInterval() time.Duration <span class="cov8" title="1">{
         <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 
-// SidecarExponentialBackoffMultiplier returns the multiplier for exponential
+// ExponentialBackoffMultiplierForSidecar returns the multiplier for exponential
 // backoff by the sidecar process.
 // The value is read from the environment variable
 // `VSECM_SIDECAR_EXPONENTIAL_BACKOFF_MULTIPLIER` or returns 2 as default.
-func SidecarExponentialBackoffMultiplier() int64 <span class="cov8" title="1">{
+func ExponentialBackoffMultiplierForSidecar() int64 <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SIDECAR_EXPONENTIAL_BACKOFF_MULTIPLIER")
         if p == "" </span><span class="cov8" title="1">{
                 p = "2"
@@ -5936,10 +5974,10 @@ func SidecarExponentialBackoffMultiplier() int64 <span class="cov8" title="1">{
         <span class="cov8" title="1">return i</span>
 }
 
-// SidecarSuccessThreshold returns the number of consecutive successful
+// SuccessThresholdForSidecar returns the number of consecutive successful
 // polls before reducing the interval. The value is read from the environment
 // variable `VSECM_SIDECAR_SUCCESS_THRESHOLD` or returns 3 as default.
-func SidecarSuccessThreshold() int64 <span class="cov8" title="1">{
+func SuccessThresholdForSidecar() int64 <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SIDECAR_SUCCESS_THRESHOLD")
         if p == "" </span><span class="cov8" title="1">{
                 p = "3"
@@ -5951,10 +5989,10 @@ func SidecarSuccessThreshold() int64 <span class="cov8" title="1">{
         <span class="cov8" title="1">return i</span>
 }
 
-// SidecarErrorThreshold returns the number of consecutive failed polls
+// ErrorThresholdForSidecar returns the number of consecutive failed polls
 // before increasing the interval. The value is read from the environment
 // variable `VSECM_SIDECAR_ERROR_THRESHOLD` or returns 2 as default.
-func SidecarErrorThreshold() int64 <span class="cov8" title="1">{
+func ErrorThresholdForSidecar() int64 <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SIDECAR_ERROR_THRESHOLD")
         if p == "" </span><span class="cov8" title="1">{
                 p = "2"
@@ -5966,11 +6004,11 @@ func SidecarErrorThreshold() int64 <span class="cov8" title="1">{
         <span class="cov8" title="1">return i</span>
 }
 
-// SidecarPollInterval returns the polling interval for sentry in time.Duration
+// PollIntervalForSidecar returns the polling interval for sentry in time.Duration
 // The interval is determined by the VSECM_SIDECAR_POLL_INTERVAL environment
 // variable, with a default value of 20000 milliseconds if the variable is not
 // set or if there is an error in parsing the value.
-func SidecarPollInterval() time.Duration <span class="cov8" title="1">{
+func PollIntervalForSidecar() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SIDECAR_POLL_INTERVAL")
         if p == "" </span><span class="cov8" title="1">{
                 p = "20000"
@@ -6423,9 +6461,13 @@ func StoreWorkloadAsK8sSecretPrefix() string <span class="cov0" title="0">{
 
 package env
 
-import "os"
+import (
+        "os"
+        "strconv"
+        "time"
+)
 
-// SentinelInitCommandPath returns the path to the initialization commands file
+// InitCommandPathForSentinel returns the path to the initialization commands file
 // for VSecM Sentinel.
 //
 // It checks for an environment variable "VSECM_SENTINEL_INIT_COMMAND_PATH" and
@@ -6435,7 +6477,7 @@ import "os"
 // Returns:
 //
 //        string: The path to the Sentinel initialization commands file.
-func SentinelInitCommandPath() string <span class="cov0" title="0">{
+func InitCommandPathForSentinel() string <span class="cov0" title="0">{
         p := os.Getenv("VSECM_SENTINEL_INIT_COMMAND_PATH")
         if p == "" </span><span class="cov0" title="0">{
                 p = "/opt/vsecm-sentinel/init/data"
@@ -6443,7 +6485,7 @@ func SentinelInitCommandPath() string <span class="cov0" title="0">{
         <span class="cov0" title="0">return p</span>
 }
 
-// SentinelInitCommandTombstonePath returns the path for the VSecM Sentinel
+// InitCommandTombstonePathForSentinel returns the path for the VSecM Sentinel
 // initialization command tombstone file.
 //
 // It looks for the environment variable "VSECM_SENTINEL_INIT_COMMAND_TOMBSTONE_PATH"
@@ -6456,12 +6498,36 @@ func SentinelInitCommandPath() string <span class="cov0" title="0">{
 // Returns:
 //
 //        string: The path to the Sentinel initialization command tombstone.
-func SentinelInitCommandTombstonePath() string <span class="cov0" title="0">{
+func InitCommandTombstonePathForSentinel() string <span class="cov0" title="0">{
         p := os.Getenv("VSECM_SENTINEL_INIT_COMMAND_TOMBSTONE_PATH")
         if p == "" </span><span class="cov0" title="0">{
                 p = "/opt/vsecm-sentinel/tombstone/init"
         }</span>
         <span class="cov0" title="0">return p</span>
+}
+
+// InitCommandRunnerWaitTimeoutForSentinel initializes and returns the timeout
+// duration for waiting for Sentinel to acquire an SVID.
+//
+// If the environment variable "VSECM_SENTINEL_INIT_COMMAND_RUNNER_WAIT_TIMEOUT"
+// is set and valid, it uses the value provided by the environment variable as
+// the timeout duration.
+// If the environment variable is not set or invalid, a default timeout of
+// 300,000 milliseconds (5 minutes)
+//
+// Returns:
+//
+//        time.Duration: The max time duration that the Sentinel wiil wait for an SVID.
+func InitCommandRunnerWaitTimeoutForSentinel() time.Duration <span class="cov0" title="0">{
+        p := os.Getenv("VSECM_SENTINEL_INIT_COMMAND_RUNNER_WAIT_TIMEOUT")
+        if p == "" </span><span class="cov0" title="0">{
+                p = "300000"
+        }</span>
+        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov0" title="0">{
+                return 300000 * time.Millisecond
+        }</span>
+        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
 }
 </pre>
 		
@@ -6479,10 +6545,10 @@ package env
 
 import "os"
 
-// SidecarSecretsPath returns the path to the secrets file used by the sidecar.
+// SecretsPathForSidecar returns the path to the secrets file used by the sidecar.
 // The path is determined by the VSECM_SIDECAR_SECRETS_PATH environment variable,
 // with a default value of "/opt/vsecm/secrets.json" if the variable is not set.
-func SidecarSecretsPath() string <span class="cov8" title="1">{
+func SecretsPathForSidecar() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SIDECAR_SECRETS_PATH")
         if p == "" </span><span class="cov8" title="1">{
                 p = "/opt/vsecm/secrets.json"
@@ -6531,11 +6597,11 @@ package env
 
 import "os"
 
-// SentinelSpiffeIdPrefix returns the prefix for the Safe SPIFFE ID.
+// SpiffeIdPrefixForSentinel returns the prefix for the Safe SPIFFE ID.
 // The prefix is obtained from the environment variable
 // VSECM_SENTINEL_SPIFFEID_PREFIX. If the variable is not set, the default prefix is
 // used.
-func SentinelSpiffeIdPrefix() string <span class="cov8" title="1">{
+func SpiffeIdPrefixForSentinel() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SENTINEL_SPIFFEID_PREFIX")
         if p == "" </span><span class="cov8" title="1">{
                 p = "spiffe://vsecm.com/workload/vsecm-sentinel/ns/vsecm-system/sa/vsecm-sentinel/n/"
@@ -6555,10 +6621,10 @@ func SpiffeIdPrefixForSafe() string <span class="cov8" title="1">{
         <span class="cov8" title="1">return p</span>
 }
 
-// WorkloadSpiffeIdPrefix returns the prefix for the WorkloadId’s SPIFFE ID.
+// SpiffeIdPrefixForWorkload returns the prefix for the WorkloadId’s SPIFFE ID.
 // The prefix is obtained from the environment variable VSECM_WORKLOAD_SPIFFEID_PREFIX.
 // If the variable is not set, the default prefix is used.
-func WorkloadSpiffeIdPrefix() string <span class="cov8" title="1">{
+func SpiffeIdPrefixForWorkload() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_WORKLOAD_SPIFFEID_PREFIX")
         if p == "" </span><span class="cov8" title="1">{
                 p = "spiffe://vsecm.com/workload/"
@@ -7521,7 +7587,92 @@ func CreateReadiness() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file78" style="display: none">/*
+		<pre class="file" id="file78" style="display: none">package spiffe
+
+import (
+        "context"
+        "github.com/pkg/errors"
+        "github.com/spiffe/go-spiffe/v2/workloadapi"
+        "github.com/vmware-tanzu/secrets-manager/core/env"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+        "github.com/vmware-tanzu/secrets-manager/core/validation"
+)
+
+// AcquireSourceForSentinel initiates an asynchronous operation to obtain an
+// X509Source from the SPIFFE workload API, using the context for cancellation
+// and a correlation ID for logging purposes.
+//
+// It attempts to create a new X509Source configured with the SPIRE server address
+// from the environment, fetches the X509SVID from the source, and validates the
+// SVID against a known VSecM Sentinel value to ensure the caller is operating
+// within a trusted environment.
+//
+// Parameters:
+//   - ctx: A context.Context object used for cancellation and to carry metadata
+//     across API boundaries, including a correlation ID for tracking the
+//     operation in logs.
+//
+// Returns:
+//   - A pointer to a workloadapi.X509Source object if the source is successfully
+//     acquired and validated. This object can be used to obtain X.509 SVIDs
+//     for secure communication.
+//   - A boolean flag indicating whether the source was successfully acquired
+//     (true) or not (false). If false, the source pointer will be nil.
+func AcquireSourceForSentinel(ctx context.Context) (*workloadapi.X509Source, bool) <span class="cov0" title="0">{
+        resultChan := make(chan *workloadapi.X509Source)
+        errorChan := make(chan error)
+
+        cid := ctx.Value("correlationId").(*string)
+
+        go func() </span><span class="cov0" title="0">{
+                source, err := workloadapi.NewX509Source(
+                        ctx, workloadapi.WithClientOptions(
+                                workloadapi.WithAddr(env.SpiffeSocketUrl()),
+                        ),
+                )
+
+                if err != nil </span><span class="cov0" title="0">{
+                        errorChan &lt;- err
+                        return
+                }</span>
+
+                <span class="cov0" title="0">svid, err := source.GetX509SVID()
+                if err != nil </span><span class="cov0" title="0">{
+                        log.ErrorLn(cid,
+                                "acquireSource: I am having trouble fetching my identity from SPIRE.")
+                        log.ErrorLn(cid,
+                                "acquireSource: I won’t proceed until you put me in a secured container.")
+                        errorChan &lt;- err
+                        return
+                }</span>
+
+                // Make sure that the binary is enclosed in a Pod that we trust.
+                <span class="cov0" title="0">if !validation.IsSentinel(svid.ID.String()) </span><span class="cov0" title="0">{
+                        log.ErrorLn(cid,
+                                "acquireSource: I don’t know you, and it’s crazy: '"+svid.ID.String()+"'")
+                        log.ErrorLn(cid,
+                                "acquireSource: `safe` can only run from within the Sentinel container.")
+                        errorChan &lt;- errors.New("acquireSource: I don’t know you, and it’s crazy: '" + svid.ID.String() + "'")
+                        return
+                }</span>
+
+                <span class="cov0" title="0">resultChan &lt;- source</span>
+        }()
+
+        <span class="cov0" title="0">select </span>{
+        case source := &lt;-resultChan:<span class="cov0" title="0">
+                return source, true</span>
+        case err := &lt;-errorChan:<span class="cov0" title="0">
+                log.ErrorLn(cid, "acquireSource: I cannot execute command because I cannot talk to SPIRE.", err.Error())
+                return nil, false</span>
+        case &lt;-ctx.Done():<span class="cov0" title="0">
+                log.ErrorLn(cid, "acquireSource: Operation was cancelled.")
+                return nil, false</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file79" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -7559,7 +7710,7 @@ func KeepAlive() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file79" style="display: none">/*
+		<pre class="file" id="file80" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -7673,7 +7824,7 @@ func removeKeyValueWithNoValue(input string) string <span class="cov8" title="1"
 }
 </pre>
 		
-		<pre class="file" id="file80" style="display: none">/*
+		<pre class="file" id="file81" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -7691,9 +7842,9 @@ import (
 )
 
 // IsSentinel returns true if the given SPIFFEID is a Sentinel ID.
-// It does this by checking if the SPIFFEID has the SentinelSpiffeIdPrefix as its prefix.
+// It does this by checking if the SPIFFEID has the SpiffeIdPrefixForSentinel as its prefix.
 func IsSentinel(spiffeid string) bool <span class="cov8" title="1">{
-        return strings.HasPrefix(spiffeid, env.SentinelSpiffeIdPrefix())
+        return strings.HasPrefix(spiffeid, env.SpiffeIdPrefixForSentinel())
 }</span>
 
 // IsSafe returns true if the given SPIFFEID is a Safe ID.
@@ -7703,13 +7854,13 @@ func IsSafe(spiffeid string) bool <span class="cov8" title="1">{
 }</span>
 
 // IsWorkload returns true if the given SPIFFEID is a WorkloadId ID.
-// It does this by checking if the SPIFFEID has the WorkloadSpiffeIdPrefix as its prefix.
+// It does this by checking if the SPIFFEID has the SpiffeIdPrefixForWorkload as its prefix.
 func IsWorkload(spiffeid string) bool <span class="cov8" title="1">{
-        return strings.HasPrefix(spiffeid, env.WorkloadSpiffeIdPrefix())
+        return strings.HasPrefix(spiffeid, env.SpiffeIdPrefixForWorkload())
 }</span>
 </pre>
 		
-		<pre class="file" id="file81" style="display: none">/*
+		<pre class="file" id="file82" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -7726,12 +7877,12 @@ import (
         "time"
 )
 
-var maxInterval = env.SidecarMaxPollInterval()
-var factor = env.SidecarExponentialBackoffMultiplier()
-var successThreshold = env.SidecarSuccessThreshold()
-var errorThreshold = env.SidecarErrorThreshold()
+var maxInterval = env.MaxPollIntervalForSidecar()
+var factor = env.ExponentialBackoffMultiplierForSidecar()
+var successThreshold = env.SuccessThresholdForSidecar()
+var errorThreshold = env.ErrorThresholdForSidecar()
 
-var InitialInterval = env.SidecarPollInterval()
+var InitialInterval = env.PollIntervalForSidecar()
 
 func ExponentialBackoff(
         success bool, interval time.Duration, successCount, errorCount int64,
@@ -7789,7 +7940,7 @@ func ExponentialBackoff(
 }
 </pre>
 		
-		<pre class="file" id="file82" style="display: none">/*
+		<pre class="file" id="file83" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -7943,7 +8094,7 @@ func Fetch() (reqres.SecretFetchResponse, error) <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file83" style="display: none">/*
+		<pre class="file" id="file84" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -7963,7 +8114,7 @@ import (
 )
 
 func saveData(data string) error <span class="cov0" title="0">{
-        path := env.SidecarSecretsPath()
+        path := env.SecretsPathForSidecar()
 
         f, err := os.Create(path)
         if err != nil </span><span class="cov0" title="0">{
@@ -8008,7 +8159,7 @@ func fetchSecrets() error <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file84" style="display: none">/*
+		<pre class="file" id="file85" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -8064,7 +8215,7 @@ func Watch() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file85" style="display: none">/*
+		<pre class="file" id="file86" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -8096,7 +8247,7 @@ func initialized() bool <span class="cov0" title="0">{
 // If the secret exists, and it is not empty, the function exits the init
 // container with a success status code (0).
 func Watch() <span class="cov0" title="0">{
-        interval := env.InitContainerPollInterval()
+        interval := env.PollIntervalForInitContainer()
         ticker := time.NewTicker(interval)
 
         cid, _ := crypto.RandomString(8)
