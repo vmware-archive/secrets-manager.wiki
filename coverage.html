@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/vmware-tanzu/secrets-manager/app/keygen/cmd/main.go (0.0%)</option>
 				
-				<option value="file3">github.com/vmware-tanzu/secrets-manager/app/safe/internal/backoff/retry.go (96.2%)</option>
+				<option value="file3">github.com/vmware-tanzu/secrets-manager/app/safe/internal/backoff/retry.go (100.0%)</option>
 				
 				<option value="file4">github.com/vmware-tanzu/secrets-manager/app/safe/internal/bootstrap/bootstrap.go (0.0%)</option>
 				
@@ -157,7 +157,7 @@
 				
 				<option value="file50">github.com/vmware-tanzu/secrets-manager/core/crypto/value.go (91.7%)</option>
 				
-				<option value="file51">github.com/vmware-tanzu/secrets-manager/core/entity/data/v1/v1.go (87.8%)</option>
+				<option value="file51">github.com/vmware-tanzu/secrets-manager/core/entity/data/v1/v1.go (95.9%)</option>
 				
 				<option value="file52">github.com/vmware-tanzu/secrets-manager/core/env/endpoint.go (100.0%)</option>
 				
@@ -171,7 +171,7 @@
 				
 				<option value="file57">github.com/vmware-tanzu/secrets-manager/core/env/probe.go (100.0%)</option>
 				
-				<option value="file58">github.com/vmware-tanzu/secrets-manager/core/env/safe.go (92.9%)</option>
+				<option value="file58">github.com/vmware-tanzu/secrets-manager/core/env/safe.go (100.0%)</option>
 				
 				<option value="file59">github.com/vmware-tanzu/secrets-manager/core/env/secret.go (0.0%)</option>
 				
@@ -215,7 +215,7 @@
 				
 				<option value="file79">github.com/vmware-tanzu/secrets-manager/core/system/wait.go (0.0%)</option>
 				
-				<option value="file80">github.com/vmware-tanzu/secrets-manager/core/template/template.go (90.0%)</option>
+				<option value="file80">github.com/vmware-tanzu/secrets-manager/core/template/template.go (93.3%)</option>
 				
 				<option value="file81">github.com/vmware-tanzu/secrets-manager/core/validation/validation.go (100.0%)</option>
 				
@@ -529,7 +529,7 @@ func withDefaults(s Strategy) Strategy <span class="cov8" title="1">{
         <span class="cov8" title="1">if s.Delay == 0 </span><span class="cov8" title="1">{
                 s.Delay = 1000
         }</span>
-        <span class="cov8" title="1">if s.Exponential &amp;&amp; s.MaxDuration == 0 </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if s.Exponential &amp;&amp; s.MaxDuration == 0 </span><span class="cov8" title="1">{
                 s.MaxDuration = 10 * time.Second
         }</span>
 
@@ -5417,21 +5417,21 @@ func (t *JsonTime) MarshalJSON() ([]byte, error) <span class="cov8" title="1">{
         return []byte(stamp), nil
 }</span>
 
-func (t *JsonTime) String() string <span class="cov0" title="0">{
+func (t *JsonTime) String() string <span class="cov8" title="1">{
         return time.Time(*t).Format(time.RFC3339)
 }</span>
 
-func (t *JsonTime) UnmarshalJSON(data []byte) error <span class="cov0" title="0">{
+func (t *JsonTime) UnmarshalJSON(data []byte) error <span class="cov8" title="1">{
         str := string(data)
         str = strings.Trim(str, "\"")
 
         parsedTime, err := time.Parse(time.RFC3339, str)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return err
         }</span>
 
         // Set the time value.
-        <span class="cov0" title="0">*t = JsonTime(parsedTime)
+        <span class="cov8" title="1">*t = JsonTime(parsedTime)
 
         return nil</span>
 }
@@ -6336,16 +6336,16 @@ func RootKeyPathForSafe() string <span class="cov8" title="1">{
 // Returns:
 //
 //        time.Duration: The time duration in milliseconds for acquiring the source.
-func SourceAcquisitionTimeoutForSafe() time.Duration <span class="cov0" title="0">{
+func SourceAcquisitionTimeoutForSafe() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SAFE_SOURCE_ACQUISITION_TIMEOUT")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 p = "10000"
         }</span>
-        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov8" title="1">{
                 return 10000 * time.Millisecond
         }</span>
-        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
+        <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 
 // BootstrapTimeoutForSafe returns the allowed time for VSecM Safe to wait
@@ -7778,7 +7778,7 @@ func JsonToYaml(js string) (string, error) <span class="cov8" title="1">{
 // executed template.
 func TryParse(tmpStr, jason string) string <span class="cov8" title="1">{
         tmpl, err := template.New("secret").Parse(tmpStr)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return jason
         }</span>
 
