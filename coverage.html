@@ -227,7 +227,7 @@
 				
 				<option value="file85">github.com/vmware-tanzu/secrets-manager/core/crypto/value.go (91.7%)</option>
 				
-				<option value="file86">github.com/vmware-tanzu/secrets-manager/core/entity/data/v1/v1.go (95.9%)</option>
+				<option value="file86">github.com/vmware-tanzu/secrets-manager/core/entity/data/v1/v1.go (96.0%)</option>
 				
 				<option value="file87">github.com/vmware-tanzu/secrets-manager/core/env/endpoint.go (100.0%)</option>
 				
@@ -8326,6 +8326,7 @@ var (
         File   BackingStore = "file"
         Json   SecretFormat = "json"
         Yaml   SecretFormat = "yaml"
+        Raw    SecretFormat = "raw"
 )
 
 // Secret___ types are what is shown to the user.
@@ -8581,6 +8582,9 @@ func transform(secret SecretStored, value string) (string, error) <span class="c
                         // There is not much can be done at this point other than returning it.
                         return parsedString, nil
                 }</span>
+        case Raw:<span class="cov8" title="1">
+                // If the format is Raw, return the parsed string as is.
+                return parsedString, nil</span>
         default:<span class="cov8" title="1">
                 // The program flow shall never enter here.
                 return parsedString, fmt.Errorf("unknown format: %s", secret.Meta.Format)</span>
@@ -8606,6 +8610,8 @@ func transform(secret SecretStored, value string) (string, error) <span class="c
 //   - If the Meta.Format field is Yaml, then the output string is the result of
 //     transforming parsedString into Yaml if parsedString is a valid JSON,
 //     otherwise it's parsedString.
+//   - If the Meta.Format field is Raw, then the output string is simply the parsedString,
+//     without any specific format checks or transformations.
 func (secret SecretStored) Parse() (string, error) <span class="cov8" title="1">{
         if len(secret.Values) == 0 </span><span class="cov8" title="1">{
                 return "", fmt.Errorf("no values found for secret %s", secret.Name)
