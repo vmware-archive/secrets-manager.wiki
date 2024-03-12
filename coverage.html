@@ -1297,6 +1297,8 @@ func Delete(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
         }
 
         if !validation.IsSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
+                j.Event = event.BadSpiffeId
+                audit.Log(j)
                 return
         }</span>
 
@@ -2400,6 +2402,8 @@ func doList(cid string, w http.ResponseWriter, r *http.Request,
 
         // Only sentinel can list.
         if !validation.IsSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
+                j.Event = event.BadSpiffeId
+                audit.Log(j)
                 return
         }</span>
 
@@ -2595,6 +2599,8 @@ func Keys(cid string, w http.ResponseWriter, r *http.Request, spiffeid string) <
         audit.Log(j)
 
         if !validation.IsSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
+                j.Event = event.BadSpiffeId
+                audit.Log(j)
                 return
         }</span>
 
@@ -2688,6 +2694,8 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
         audit.Log(j)
 
         if !validation.IsSentinel(j, cid, w, spiffeid) </span><span class="cov0" title="0">{
+                j.Event = event.BadSpiffeId
+                audit.Log(j)
                 return
         }</span>
 
