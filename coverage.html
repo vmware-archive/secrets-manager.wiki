@@ -4557,7 +4557,6 @@ package initialization
 import (
         "bufio"
         "context"
-        "github.com/vmware-tanzu/secrets-manager/core/spiffe"
         "strconv"
         "strings"
         "time"
@@ -4566,6 +4565,7 @@ import (
         entity "github.com/vmware-tanzu/secrets-manager/core/entity/data/v1"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+        "github.com/vmware-tanzu/secrets-manager/core/spiffe"
         "os"
 )
 
@@ -4600,7 +4600,6 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
         cid := ctx.Value("correlationId").(*string)
 
         src, acquired := spiffe.AcquireSourceForSentinel(ctx)
-
         if !acquired </span><span class="cov0" title="0">{
                 timeout := env.InitCommandRunnerWaitTimeoutForSentinel()
 
@@ -4610,15 +4609,17 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
                 ticker := time.NewTicker(10 * time.Second)
                 defer ticker.Stop()
 
+        free:
                 for </span><span class="cov0" title="0">{
                         select </span>{
                         case &lt;-timeoutCtx.Done():<span class="cov0" title="0">
                                 log.ErrorLn(cid, "Failed to acquire source at RunInitCommands (1)")
                                 return</span>
                         case &lt;-ticker.C:<span class="cov0" title="0">
+                                log.InfoLn(cid, "Acquired source (1)")
                                 src, acquired = spiffe.AcquireSourceForSentinel(timeoutCtx)
                                 if acquired </span><span class="cov0" title="0">{
-                                        break</span>
+                                        break free</span>
                                 }
                         }
                 }
@@ -4629,28 +4630,53 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
                 return
         }</span>
 
-        <span class="cov0" title="0">ctx, cancel := context.WithTimeout(
-                ctx, env.InitCommandRunnerWaitTimeoutForSentinel(),
-        )
-        defer cancel()
+        // If we are here, then SPIFFE Workload API is functioning as expected.
+        // We’ll do one last check to ensure Sentinel can communicate with Safe
+        // before executing the init commands.
 
-        if err := safe.Check(ctx, src); err != nil </span><span class="cov0" title="0">{
-                ticker := time.NewTicker(10 * time.Second)
-                defer ticker.Stop()
+        <span class="cov0" title="0">foreverCtx := context.WithoutCancel(ctx)
+        ticker := time.NewTicker(10 * time.Second)
+        defer ticker.Stop()
 
-                for </span><span class="cov0" title="0">{
-                        select </span>{
-                        case &lt;-ticker.C:<span class="cov0" title="0">
-                                if err := safe.Check(ctx, src); err == nil </span><span class="cov0" title="0">{
-                                        break</span>
-                                }
-                        case &lt;-ctx.Done():<span class="cov0" title="0">
-                                log.ErrorLn(
-                                        cid,
-                                        "Failed after talk to VSecM Safe in a timely manner.",
-                                )
-                                return</span>
+        canEstablishedConnectivityToSafe := false
+        if src, acquired := spiffe.AcquireSourceForSentinel(foreverCtx); acquired </span><span class="cov0" title="0">{
+                log.TraceLn(cid, "Acquired source (2)")
+
+                if err := safe.Check(foreverCtx, src); err == nil </span><span class="cov0" title="0">{
+                        canEstablishedConnectivityToSafe = true
+                }</span>
+        }
+
+<span class="cov0" title="0">dance:
+        for </span><span class="cov0" title="0">{
+                if canEstablishedConnectivityToSafe </span><span class="cov0" title="0">{
+                        break dance</span>
+                }
+
+                // Acquiring the source again for defensive programming.
+                // At this point the cluster is (likely) still initializing.
+                // Although the cached `src` should be valid and ready to be
+                // used, there is no harm in acquiring a brand-new source
+                // just for the sake of running initialization commands.
+                <span class="cov0" title="0">src, acquired := spiffe.AcquireSourceForSentinel(foreverCtx)
+                if !acquired </span><span class="cov0" title="0">{
+                        log.ErrorLn(
+                                cid,
+                                "RunInitCommands: Failed to acquire source... will retry (3)",
+                        )
+
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">select </span>{
+                case &lt;-ticker.C:<span class="cov0" title="0">
+                        err := safe.Check(foreverCtx, src)
+
+                        if err == nil </span><span class="cov0" title="0">{
+                                break dance</span>
                         }
+
+                        <span class="cov0" title="0">log.ErrorLn(cid, "RunInitCommands: tick: error: (4)", err.Error())</span>
                 }
         }
 
@@ -4660,7 +4686,7 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
         if err != nil </span><span class="cov0" title="0">{
                 log.InfoLn(
                         cid,
-                        "no initialization file found... skipping custom initialization.",
+                        "RunInitCommands: no initialization file found... skipping custom initialization.",
                 )
                 return
         }</span>
@@ -4677,7 +4703,7 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
         if strings.TrimSpace(string(data)) == "exit" </span><span class="cov0" title="0">{
                 log.InfoLn(
                         cid,
-                        "Initialization already exit... skipping custom initialization.",
+                        "RunInitCommands: Initialization already exit... skipping custom initialization.",
                 )
                 return
         }</span>
@@ -4688,7 +4714,7 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
         if err != nil </span><span class="cov0" title="0">{
                 log.InfoLn(
                         cid,
-                        "no initialization file found... skipping custom initialization.",
+                        "RunInitCommands: no initialization file found... skipping custom initialization.",
                 )
                 return
         }</span>
@@ -4696,7 +4722,7 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
         <span class="cov0" title="0">defer func(file *os.File) </span><span class="cov0" title="0">{
                 err := file.Close()
                 if err != nil </span><span class="cov0" title="0">{
-                        log.ErrorLn(cid, "Error closing initialization file: ", err.Error())
+                        log.ErrorLn(cid, "RunInitCommands: Error closing initialization file: ", err.Error())
                 }</span>
         }(file)
 
@@ -4753,18 +4779,18 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
                         sc.ShouldSleep = true
                         intms, err := strconv.Atoi(value)
                         if err != nil </span><span class="cov0" title="0">{
-                                log.ErrorLn(cid, "Error parsing sleep interval: ", err.Error())
+                                log.ErrorLn(cid, "RunInitCommands: Error parsing sleep interval: ", err.Error())
                         }</span>
                         <span class="cov0" title="0">sc.SleepIntervalMs = intms</span>
                 default:<span class="cov0" title="0">
-                        log.InfoLn(cid, "unknown command: ", key)</span>
+                        log.InfoLn(cid, "RunInitCommands: unknown command: ", key)</span>
                 }
         }
 
         <span class="cov0" title="0">if err := scanner.Err(); err != nil </span><span class="cov0" title="0">{
                 log.ErrorLn(
                         cid,
-                        "Error reading initialization file: ",
+                        "RunInitCommands: Error reading initialization file: ",
                         err.Error(),
                 )
         }</span>
@@ -5130,6 +5156,7 @@ package safe
 
 import (
         "context"
+        "fmt"
         "io"
         "net/http"
         "net/url"
@@ -5184,7 +5211,10 @@ func Check(ctx context.Context, source *workloadapi.X509Source) error <span clas
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Wrap(
                         err,
-                        "check: I am having problem generating VSecM Safe secrets api endpoint URL",
+                        fmt.Sprintf(
+                                "check: I am having problem generating VSecM Safe secrets api endpoint URL: %s\n",
+                                safeUrl,
+                        ),
                 )
         }</span>
 
@@ -5198,7 +5228,11 @@ func Check(ctx context.Context, source *workloadapi.X509Source) error <span clas
         r, err := client.Get(p)
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Wrap(
-                        err, "check: Problem connecting to VSecM Safe API endpoint URL",
+                        err,
+                        fmt.Sprintf(
+                                "check: Problem connecting to VSecM Safe API endpoint URL: %s\n",
+                                safeUrl,
+                        ),
                 )
         }</span>
 
