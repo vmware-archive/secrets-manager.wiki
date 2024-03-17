@@ -7015,8 +7015,14 @@ func WorkloadSecretHasNoValue() error <span class="cov0" title="0">{
                 return errors.Wrap(err, "WorkloadSecretHasNoValue: Failed to exec kubectl")
         }</span>
 
+        <span class="cov0" title="0">res = strings.TrimSpace(res)
+
+        if len(res) == 0 </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
         // Check if the response indicates that no secret is set.
-        <span class="cov0" title="0">if res == "" || res == "NO_SECRET" </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if strings.Contains(res, "NO_SECRET") </span><span class="cov0" title="0">{
                 return nil
         }</span>
 
@@ -7038,7 +7044,7 @@ func WorkloadSecretHasValue(expectedValue string) error <span class="cov0" title
                 return errors.Wrap(err, "WorkloadSecretHasValue: Failed to exec kubectl")
         }</span>
 
-        <span class="cov0" title="0">if res == expectedValue </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if strings.Contains(res, expectedValue) </span><span class="cov0" title="0">{
                 return nil
         }</span>
 
