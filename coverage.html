@@ -155,17 +155,17 @@
 				
 				<option value="file49">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/core/adapter.go (0.0%)</option>
 				
-				<option value="file50">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/core/handlesecrets.go (0.0%)</option>
+				<option value="file50">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/core/auth.go (0.0%)</option>
 				
-				<option value="file51">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/core/help.go (0.0%)</option>
+				<option value="file51">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/core/handle.go (0.0%)</option>
 				
-				<option value="file52">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/core/oidcauthorize.go (0.0%)</option>
+				<option value="file52">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/core/validation.go (0.0%)</option>
 				
-				<option value="file53">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/restserver.go (0.0%)</option>
+				<option value="file53">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/safe/get.go (0.0%)</option>
 				
-				<option value="file54">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/safe/get.go (0.0%)</option>
+				<option value="file54">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/safe/post.go (0.0%)</option>
 				
-				<option value="file55">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/safe/post.go (0.0%)</option>
+				<option value="file55">github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/server.go (0.0%)</option>
 				
 				<option value="file56">github.com/vmware-tanzu/secrets-manager/app/sidecar/cmd/main.go (0.0%)</option>
 				
@@ -2726,7 +2726,6 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
         workloadId := sr.WorkloadId
         value := sr.Value
         backingStore := sr.BackingStore
-        useK8s := sr.UseKubernetes
         namespaces := sr.Namespaces
         template := sr.Template
         format := sr.Format
@@ -2749,7 +2748,7 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
         <span class="cov0" title="0">log.DebugLn(&amp;cid, "Secret:Upsert: ", "workloadId:", workloadId,
                 "namespaces:", namespaces, "backingStore:", backingStore,
                 "template:", template, "format:", format, "encrypt:", encrypt,
-                "appendValue:", appendValue, "useK8s", useK8s,
+                "appendValue:", appendValue,
                 "notBefore:", notBefore, "expiresAfter:", expiresAfter)
 
         if workloadId == "" &amp;&amp; !encrypt </span><span class="cov0" title="0">{
@@ -2805,12 +2804,11 @@ func Secret(cid string, w http.ResponseWriter, r *http.Request, spiffeid string)
         <span class="cov0" title="0">secretToStore := entity.SecretStored{
                 Name: workloadId,
                 Meta: entity.SecretMeta{
-                        UseKubernetesSecret: useK8s,
-                        Namespaces:          namespaces,
-                        BackingStore:        backingStore,
-                        Template:            template,
-                        Format:              format,
-                        CorrelationId:       cid,
+                        Namespaces:    namespaces,
+                        BackingStore:  backingStore,
+                        Template:      template,
+                        Format:        format,
+                        CorrelationId: cid,
                 },
                 Values:       []string{value},
                 NotBefore:    time.Time(nb),
@@ -3302,11 +3300,6 @@ import (
 // appropriate  secret name, and either creating or updating the secret in the
 // specified namespace.
 //
-// The secret name is derived from the input secret entity. If the secret's name
-// has a specific prefix  (determined by env.StoreWorkloadAsK8sSecretPrefix), that
-// prefix is removed. Otherwise, a default prefix (from env.SecretNamePrefixForSafe)
-// is appended to the secret name.
-//
 // The secret data is prepared by converting the input secret entity into a
 // map suitable for Kubernetes. The namespace for the secret is extracted from
 // the secret's metadata.
@@ -3333,12 +3326,18 @@ func saveSecretToKubernetes(secret entity.SecretStored) error <span class="cov0"
                 return errors.Wrap(err, "could not create client config")
         }</span>
 
+        // If the secret does not have the k8s: prefix, then it is not a k8s secret;
+        // do not save it in the cluster.
+        <span class="cov0" title="0">if !strings.HasPrefix(secret.Name, env.StoreWorkloadAsK8sSecretPrefix()) </span><span class="cov0" title="0">{
+                return errors.New("secret does not have k8s: prefix")
+        }</span>
+
         <span class="cov0" title="0">clientset, err := kubernetes.NewForConfig(config)
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Wrap(err, "could not create client")
         }</span>
 
-        <span class="cov0" title="0">k8sSecretName := env.SecretNamePrefixForSafe() + secret.Name
+        <span class="cov0" title="0">k8sSecretName := secret.Name
 
         // If the secret has k8s: prefix, then do not append a prefix; use the name
         // as is.
@@ -3754,13 +3753,18 @@ func deleteSecretFromKubernetes(secret entity.SecretStored, errChan chan error) 
                 return
         }</span>
 
+        // If the secret does not have the k8s: prefix, then it is not a k8s secret.
+        <span class="cov0" title="0">if !strings.HasPrefix(secret.Name, env.StoreWorkloadAsK8sSecretPrefix()) </span><span class="cov0" title="0">{
+                return
+        }</span>
+
         <span class="cov0" title="0">clientSet, err := kubernetes.NewForConfig(config)
         if err != nil </span><span class="cov0" title="0">{
                 errChan &lt;- errors.Wrap(err, "could not create k8s client")
                 return
         }</span>
 
-        <span class="cov0" title="0">k8sSecretName := env.SecretNamePrefixForSafe() + secret.Name
+        <span class="cov0" title="0">k8sSecretName := secret.Name
         // If the secret has k8s: prefix, then do not append a prefix; use the name
         // as is.
         if strings.HasPrefix(secret.Name, env.StoreWorkloadAsK8sSecretPrefix()) </span><span class="cov0" title="0">{
@@ -4316,15 +4320,9 @@ func UpsertSecret(secretStored entity.SecretStored, appendValue bool) <span clas
                         cap(insertion.SecretUpsertQueue))</span>
         }
 
-        <span class="cov0" title="0">useK8sSecrets := secretStored.Meta.UseKubernetesSecret
-
-        // If useK8sSecrets is not set, use the value from the environment.
-        // The environment value defaults to false, too, if not set.
         // If the "name" of the secret has the prefix "k8s:", then store it as a
         // Kubernetes secret too.
-        if useK8sSecrets ||
-                env.UseKubernetesSecretsModeForSafe() ||
-                strings.HasPrefix(secretStored.Name, env.StoreWorkloadAsK8sSecretPrefix()) </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if strings.HasPrefix(secretStored.Name, env.StoreWorkloadAsK8sSecretPrefix()) </span><span class="cov0" title="0">{
                 log.TraceLn(
                         &amp;cid,
                         "UpsertSecret: will push Kubernetes secret. len",
@@ -4378,26 +4376,6 @@ func DeleteSecret(secretToDelete entity.SecretStored) <span class="cov0" title="
                         len(deletion.SecretDeleteQueue), "cap",
                         cap(deletion.SecretDeleteQueue))</span>
         }
-
-        <span class="cov0" title="0">useK8sSecrets := secretToDelete.Meta.UseKubernetesSecret
-
-        // If useK8sSecrets is not set, use the value from the environment.
-        // The environment value defaults to false, too, if not set.
-        if useK8sSecrets || env.UseKubernetesSecretsModeForSafe() </span><span class="cov0" title="0">{
-                log.TraceLn(
-                        &amp;cid,
-                        "DeleteSecret: will push Kubernetes secret to delete. len",
-                        len(deletion.K8sSecretDeleteQueue),
-                        "cap", cap(deletion.K8sSecretDeleteQueue),
-                )
-                deletion.K8sSecretDeleteQueue &lt;- secretToDelete
-                log.TraceLn(
-                        &amp;cid,
-                        "DeleteSecret: pushed Kubernetes secret to delete. len",
-                        len(deletion.K8sSecretDeleteQueue),
-                        "cap", cap(deletion.K8sSecretDeleteQueue),
-                )
-        }</span>
 
         // Remove the secret from the memory.
         <span class="cov0" title="0">stats.CurrentState.Decrement(secretToDelete.Name, secret.Secrets.Load)
@@ -4954,7 +4932,6 @@ func main() <span class="cov0" title="0">{
         defer cancel()
 
         list := parseList(parser)
-        useKubernetes := parseUseKubernetes(parser)
         deleteSecret := parseDeleteSecret(parser)
         appendSecret := parseAppendSecret(parser)
         namespace := parseNamespaces(parser)
@@ -5005,19 +4982,18 @@ func main() <span class="cov0" title="0">{
         }()
 
         <span class="cov0" title="0">safe.Post(ctx, entity.SentinelCommand{
-                WorkloadId:    *workloadId,
-                Secret:        *secret,
-                Namespaces:    *namespace,
-                BackingStore:  *backingStore,
-                UseKubernetes: *useKubernetes,
-                Template:      *template,
-                Format:        *format,
-                Encrypt:       *encrypt,
-                DeleteSecret:  *deleteSecret,
-                AppendSecret:  *appendSecret,
-                InputKeys:     *inputKeys,
-                NotBefore:     *notBefore,
-                Expires:       *expires,
+                WorkloadId:   *workloadId,
+                Secret:       *secret,
+                Namespaces:   *namespace,
+                BackingStore: *backingStore,
+                Template:     *template,
+                Format:       *format,
+                Encrypt:      *encrypt,
+                DeleteSecret: *deleteSecret,
+                AppendSecret: *appendSecret,
+                InputKeys:    *inputKeys,
+                NotBefore:    *notBefore,
+                Expires:      *expires,
         })</span>
 }
 </pre>
@@ -5039,14 +5015,6 @@ import "github.com/akamensky/argparse"
 func parseList(parser *argparse.Parser) *bool <span class="cov0" title="0">{
         return parser.Flag("l", "list", &amp;argparse.Options{
                 Required: false, Help: "lists all registered workloads",
-        })
-}</span>
-
-func parseUseKubernetes(parser *argparse.Parser) *bool <span class="cov0" title="0">{
-        return parser.Flag("k", "use-k8s", &amp;argparse.Options{
-                Required: false, Default: false,
-                Help: "update an associated Kubernetes secret upon save. " +
-                        "Overrides VSECM_SAFE_USE_KUBERNETES_SECRETS",
         })
 }</span>
 
@@ -5426,7 +5394,7 @@ func newInitCompletedRequest() reqres.SentinelInitCompleteRequest <span class="c
 }</span>
 
 func newSecretUpsertRequest(workloadId, secret string, namespaces []string,
-        backingStore string, useKubernetes bool, template string, format string,
+        backingStore string, template string, format string,
         encrypt, appendSecret bool, notBefore string, expires string,
 ) reqres.SecretUpsertRequest <span class="cov0" title="0">{
         bs := decideBackingStore(backingStore)
@@ -5441,17 +5409,16 @@ func newSecretUpsertRequest(workloadId, secret string, namespaces []string,
         }</span>
 
         <span class="cov0" title="0">return reqres.SecretUpsertRequest{
-                WorkloadId:    workloadId,
-                BackingStore:  bs,
-                Namespaces:    namespaces,
-                UseKubernetes: useKubernetes,
-                Template:      template,
-                Format:        f,
-                Encrypt:       encrypt,
-                AppendValue:   appendSecret,
-                Value:         secret,
-                NotBefore:     notBefore,
-                Expires:       expires,
+                WorkloadId:   workloadId,
+                BackingStore: bs,
+                Namespaces:   namespaces,
+                Template:     template,
+                Format:       f,
+                Encrypt:      encrypt,
+                AppendValue:  appendSecret,
+                Value:        secret,
+                NotBefore:    notBefore,
+                Expires:      expires,
         }</span>
 }
 
@@ -5716,7 +5683,7 @@ func Post(parentContext context.Context,
                 }
 
                 sr := newSecretUpsertRequest(sc.WorkloadId, sc.Secret, sc.Namespaces,
-                        sc.BackingStore, sc.UseKubernetes, sc.Template, sc.Format,
+                        sc.BackingStore, sc.Template, sc.Format,
                         sc.Encrypt, sc.AppendSecret, sc.NotBefore, sc.Expires)
 
                 md, err := json.Marshal(sr)
@@ -5801,34 +5768,37 @@ func HandleCommandSecrets(w http.ResponseWriter, r *http.Request, req *SecretReq
                 <span class="cov0" title="0">w.Header().Set("Content-Type", "application/json")
                 w.WriteHeader(http.StatusOK)
 
-                fmt.Fprintf(w, responseBody)
-                return</span>
+                _, err = fmt.Fprintf(w, responseBody)
+                if err != nil </span><span class="cov0" title="0">{
+                        log.Println("Error in writing response", err.Error())
+                        return
+                }</span>
+                <span class="cov0" title="0">return</span>
         }
 
         <span class="cov0" title="0">if req.Namespaces == nil || len(req.Namespaces) == 0 </span><span class="cov0" title="0">{
                 req.Namespaces = []string{"default"}
         }</span>
 
-        <span class="cov0" title="0">if InputValidationFailure(req.Workload, req.Encrypt, req.InputKeys, req.Secret, req.Delete) </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if InvalidInput(req.Workload, req.Encrypt, req.InputKeys, req.Secret, req.Delete) </span><span class="cov0" title="0">{
                 http.Error(w, "Input Validation Failure", http.StatusInternalServerError)
                 return
         }</span>
 
         <span class="cov0" title="0">responseBody, err := safe.Post(ctx, r,
                 entity.SentinelCommand{
-                        WorkloadId:    req.Workload,
-                        Secret:        req.Secret,
-                        Namespaces:    req.Namespaces,
-                        BackingStore:  req.BackingStore,
-                        UseKubernetes: req.UseK8s,
-                        Template:      req.Template,
-                        Format:        req.Format,
-                        Encrypt:       req.Encrypt,
-                        DeleteSecret:  req.Delete,
-                        AppendSecret:  req.Append,
-                        InputKeys:     req.InputKeys,
-                        NotBefore:     req.NotBefore,
-                        Expires:       req.Expires,
+                        WorkloadId:   req.Workload,
+                        Secret:       req.Secret,
+                        Namespaces:   req.Namespaces,
+                        BackingStore: req.BackingStore,
+                        Template:     req.Template,
+                        Format:       req.Format,
+                        Encrypt:      req.Encrypt,
+                        DeleteSecret: req.Delete,
+                        AppendSecret: req.Append,
+                        InputKeys:    req.InputKeys,
+                        NotBefore:    req.NotBefore,
+                        Expires:      req.Expires,
                 })
 
         if err != nil </span><span class="cov0" title="0">{
@@ -5839,74 +5809,15 @@ func HandleCommandSecrets(w http.ResponseWriter, r *http.Request, req *SecretReq
         <span class="cov0" title="0">w.Header().Set("Content-Type", "application/json")
         w.WriteHeader(http.StatusOK)
         log.Println(&amp;id, responseBody)
-        fmt.Fprintf(w, responseBody)</span>
-}
-</pre>
-		
-		<pre class="file" id="file50" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets… secret
-&gt;/
-&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package core
-
-import (
-        "encoding/json"
-        "net/http"
-)
-
-func HandleSecrets(w http.ResponseWriter, r *http.Request) <span class="cov0" title="0">{
-        if r.Method != http.MethodPost </span><span class="cov0" title="0">{
-                http.Error(w, "Unsupported method", http.StatusMethodNotAllowed)
+        _, err = fmt.Fprintf(w, responseBody)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Println("Error in writing response", err.Error())
                 return
         }</span>
-
-        <span class="cov0" title="0">var req SecretRequest
-        if err := json.NewDecoder(r.Body).Decode(&amp;req); err != nil </span><span class="cov0" title="0">{
-                http.Error(w, err.Error(), http.StatusBadRequest)
-                return
-        }</span>
-
-        <span class="cov0" title="0">HandleCommandSecrets(w, r, &amp;req)</span>
 }
 </pre>
 		
-		<pre class="file" id="file51" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets… secret
-&gt;/
-&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package core
-
-func InputValidationFailure(workload string, encrypt bool, inputKeys string, secret string, deleteSecret bool) bool <span class="cov0" title="0">{
-
-        // You need to provide a workload name if you are not encrypting a secret,
-        // or if you are not providing input keys.
-        if workload == "" &amp;&amp; !encrypt &amp;&amp; inputKeys == "" </span><span class="cov0" title="0">{
-                return true
-        }</span>
-
-        // You need to provide a secret value if you are not deleting a secret,
-        // or if you are not providing input keys.
-        <span class="cov0" title="0">if secret == "" &amp;&amp; !deleteSecret &amp;&amp; inputKeys == "" </span><span class="cov0" title="0">{
-                return true
-        }</span>
-
-        <span class="cov0" title="0">return false</span>
-}
-</pre>
-		
-		<pre class="file" id="file52" style="display: none">package core
+		<pre class="file" id="file50" style="display: none">package core
 
 import (
         "encoding/json"
@@ -5972,23 +5883,71 @@ func IsAuthorizedJWT(cid string, r *http.Request) bool <span class="cov0" title=
 }
 </pre>
 		
-		<pre class="file" id="file53" style="display: none">package rest
+		<pre class="file" id="file51" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets… secret
+&gt;/
+&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package core
 
 import (
-        "github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/core"
-        "log"
+        "encoding/json"
         "net/http"
 )
 
-func RunRestServer() <span class="cov0" title="0">{
-        mux := http.NewServeMux()
-        mux.HandleFunc("/secrets", core.HandleSecrets)
-        log.Println("Vsecm Rest Server Started on :8085")
-        log.Fatal(http.ListenAndServe(":8085", mux))
-}</span>
+func HandleSecrets(w http.ResponseWriter, r *http.Request) <span class="cov0" title="0">{
+        if r.Method != http.MethodPost </span><span class="cov0" title="0">{
+                http.Error(w, "Unsupported method", http.StatusMethodNotAllowed)
+                return
+        }</span>
+
+        <span class="cov0" title="0">var req SecretRequest
+        if err := json.NewDecoder(r.Body).Decode(&amp;req); err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusBadRequest)
+                return
+        }</span>
+
+        <span class="cov0" title="0">HandleCommandSecrets(w, r, &amp;req)</span>
+}
 </pre>
 		
-		<pre class="file" id="file54" style="display: none">/*
+		<pre class="file" id="file52" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets… secret
+&gt;/
+&lt;&gt;/' Copyright 2023–present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package core
+
+func InvalidInput(workload string, encrypt bool,
+        inputKeys string, secret string, deleteSecret bool) bool <span class="cov0" title="0">{
+
+        // You need to provide a workload name if you are not encrypting a secret,
+        // or if you are not providing input keys.
+        if workload == "" &amp;&amp; !encrypt &amp;&amp; inputKeys == "" </span><span class="cov0" title="0">{
+                return true
+        }</span>
+
+        // You need to provide a secret value if you are not deleting a secret,
+        // or if you are not providing input keys.
+        <span class="cov0" title="0">if secret == "" &amp;&amp; !deleteSecret &amp;&amp; inputKeys == "" </span><span class="cov0" title="0">{
+                return true
+        }</span>
+
+        <span class="cov0" title="0">return false</span>
+}
+</pre>
+		
+		<pre class="file" id="file53" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -6135,7 +6094,7 @@ func Get(ctx context.Context, r *http.Request, showEncryptedSecrets bool) (strin
 }
 </pre>
 		
-		<pre class="file" id="file55" style="display: none">/*
+		<pre class="file" id="file54" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -6213,7 +6172,7 @@ func newInputKeysRequest(ageSecretKey, agePublicKey, aesCipherKey string,
 }</span>
 
 func newSecretUpsertRequest(workloadId, secret string, namespaces []string,
-        backingStore string, useKubernetes bool, template string, format string,
+        backingStore string, template string, format string,
         encrypt, appendSecret bool, notBefore string, expires string,
 ) reqres.SecretUpsertRequest <span class="cov0" title="0">{
         bs := decideBackingStore(backingStore)
@@ -6228,17 +6187,16 @@ func newSecretUpsertRequest(workloadId, secret string, namespaces []string,
         }</span>
 
         <span class="cov0" title="0">return reqres.SecretUpsertRequest{
-                WorkloadId:    workloadId,
-                BackingStore:  bs,
-                Namespaces:    namespaces,
-                UseKubernetes: useKubernetes,
-                Template:      template,
-                Format:        f,
-                Encrypt:       encrypt,
-                AppendValue:   appendSecret,
-                Value:         secret,
-                NotBefore:     notBefore,
-                Expires:       expires,
+                WorkloadId:   workloadId,
+                BackingStore: bs,
+                Namespaces:   namespaces,
+                Template:     template,
+                Format:       f,
+                Encrypt:      encrypt,
+                AppendValue:  appendSecret,
+                Value:        secret,
+                NotBefore:    notBefore,
+                Expires:      expires,
         }</span>
 }
 
@@ -6410,7 +6368,7 @@ func Post(parentContext context.Context, r *http.Request, sc entity.SentinelComm
                 }
 
                 sr := newSecretUpsertRequest(sc.WorkloadId, sc.Secret, sc.Namespaces,
-                        sc.BackingStore, sc.UseKubernetes, sc.Template, sc.Format,
+                        sc.BackingStore, sc.Template, sc.Format,
                         sc.Encrypt, sc.AppendSecret, sc.NotBefore, sc.Expires)
 
                 md, err := json.Marshal(sr)
@@ -6427,6 +6385,22 @@ func Post(parentContext context.Context, r *http.Request, sc entity.SentinelComm
         }
         <span class="cov0" title="0">return "", fmt.Errorf("post: An error occured")</span>
 }
+</pre>
+		
+		<pre class="file" id="file55" style="display: none">package rest
+
+import (
+        "github.com/vmware-tanzu/secrets-manager/app/sentinel/rest/core"
+        "log"
+        "net/http"
+)
+
+func RunRestServer() <span class="cov0" title="0">{
+        mux := http.NewServeMux()
+        mux.HandleFunc("/secrets", core.HandleSecrets)
+        log.Println("VSecM Server started at :8085")
+        log.Fatal(http.ListenAndServe(":8085", mux))
+}</span>
 </pre>
 		
 		<pre class="file" id="file56" style="display: none">/*
@@ -7215,7 +7189,7 @@ func InitContainer() error <span class="cov0" title="0">{
         <span class="cov0" title="0">time.Sleep(30 * time.Second)
 
         // Set a Kubernetes secret via Sentinel.
-        if err := sentinel.SetKubernetesSecret(); err != nil </span><span class="cov0" title="0">{
+        if err := sentinel.SetKubernetesSecretToTriggerInitContainer(); err != nil </span><span class="cov0" title="0">{
                 return errors.Wrap(err, "setKubernetesSecret failed")
         }</span>
 
@@ -7938,14 +7912,14 @@ func DeleteSecret() error <span class="cov0" title="0">{
         <span class="cov0" title="0">return nil</span>
 }
 
-func SetKubernetesSecret() error <span class="cov0" title="0">{
+func SetKubernetesSecretToTriggerInitContainer() error <span class="cov0" title="0">{
         // Define the sentinel pod.
         sentinel, err := vsecm.Sentinel()
         if err != nil </span><span class="cov0" title="0">{
-                return fmt.Errorf("SetKubernetesSecret: Failed to define sentinel: %w", err)
+                return fmt.Errorf("SetKubernetesSecretToTriggerInitContainer: Failed to define sentinel: %w", err)
         }</span>
         <span class="cov0" title="0">if sentinel == "" </span><span class="cov0" title="0">{
-                return errors.New("SetKubernetesSecret: Failed to define sentinel")
+                return errors.New("SetKubernetesSecretToTriggerInitContainer: Failed to define sentinel")
         }</span>
 
         // Construct the command to execute within the sentinel pod.
@@ -7954,10 +7928,10 @@ func SetKubernetesSecret() error <span class="cov0" title="0">{
 
         _, err = io.Exec("kubectl", "exec", sentinel, "-n", "vsecm-system",
                 "--", "safe", "-w", "example", "-n", "default",
-                "-s", secretData, "-t", transformTemplate, "-k",
+                "-s", secretData, "-t", transformTemplate,
         )
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "SetKubernetesSecret: Failed to exec kubectl")
+                return errors.Wrap(err, "SetKubernetesSecretToTriggerInitContainer: Failed to exec kubectl")
         }</span>
 
         // Wait for the workload to be ready.
@@ -9107,7 +9081,6 @@ type SentinelCommand struct {
         Namespaces      []string
         Secret          string
         Template        string
-        UseKubernetes   bool
         DeleteSecret    bool
         AppendSecret    bool
         BackingStore    string
@@ -9188,8 +9161,6 @@ type SecretStringTime struct {
 }
 
 type SecretMeta struct {
-        // Overrides Env.SafeUseKubernetesSecrets()
-        UseKubernetesSecret bool `json:"k8s"`
         // Overrides Env.SafeBackingStoreType()
         BackingStore BackingStore `json:"storage"`
         // Defaults to "default"
@@ -9962,35 +9933,6 @@ func BackingStoreForSafe() data.BackingStore <span class="cov8" title="1">{
         <span class="cov8" title="1">return data.Memory</span>
 }
 
-// UseKubernetesSecretsModeForSafe returns a boolean indicating whether to create a
-// plain text Kubernetes secret for the workloads registered. There are two
-// things to note about this approach:
-//
-// 1. By design, and for security the original kubernetes `Secret` should exist,
-// and it should be initiated to a default data as follows:
-//
-//        data:
-//          # '{}' (e30=) is a special placeholder to tell Safe that the Secret
-//          # is not initialized. DO NOT deletion or change it.
-//          KEY_TXT: "e30="
-//
-// 2. This approach is LESS secure, and it is meant to be used for LEGACY
-// systems where directly using the Safe Sidecar or Safe SDK are not feasible.
-// It should be left as a last resort.
-//
-// If the environment variable is not set or its value is not "true",
-// the function returns false. Otherwise, the function returns true.
-func UseKubernetesSecretsModeForSafe() bool <span class="cov8" title="1">{
-        p := os.Getenv("VSECM_SAFE_USE_KUBERNETES_SECRETS")
-        if p == "" </span><span class="cov8" title="1">{
-                return false
-        }</span>
-        <span class="cov8" title="1">if strings.ToLower(p) == "true" </span><span class="cov8" title="1">{
-                return true
-        }</span>
-        <span class="cov8" title="1">return false</span>
-}
-
 // SecretBackupCountForSafe retrieves the number of backups to keep for VSecM Safe
 // secrets. If the environment variable VSECM_SAFE_SECRET_BACKUP_COUNT is not
 // set or is not a valid integer, the default value of 3 will be returned.
@@ -10093,21 +10035,6 @@ func RootKeySecretNameForSafe() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_ROOT_KEY_NAME")
         if p == "" </span><span class="cov8" title="1">{
                 p = "vsecm-root-key"
-        }</span>
-        <span class="cov8" title="1">return p</span>
-}
-
-// SecretNamePrefixForSafe returns the prefix to be used for the names of secrets that
-// VSecM Safe stores, when it is configured to persist the secret in the Kubernetes
-// cluster as Kubernetes `Secret` objects.
-//
-// The prefix is retrieved using the "VSECM_SAFE_SECRET_NAME_PREFIX"
-// environment variable. If this variable is not set or is empty, the default
-// value "vsecm-secret-" is returned.
-func SecretNamePrefixForSafe() string <span class="cov8" title="1">{
-        p := os.Getenv("VSECM_SAFE_SECRET_NAME_PREFIX")
-        if p == "" </span><span class="cov8" title="1">{
-                p = "vsecm-secret-"
         }</span>
         <span class="cov8" title="1">return p</span>
 }
