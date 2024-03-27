@@ -75,7 +75,7 @@
 				
 				<option value="file9">github.com/vmware-tanzu/secrets-manager/app/safe/internal/bootstrap/k8s.go (0.0%)</option>
 				
-				<option value="file10">github.com/vmware-tanzu/secrets-manager/app/safe/internal/bootstrap/privates.go (0.0%)</option>
+				<option value="file10">github.com/vmware-tanzu/secrets-manager/app/safe/internal/bootstrap/persist.go (0.0%)</option>
 				
 				<option value="file11">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/handle/handle.go (0.0%)</option>
 				
@@ -942,7 +942,14 @@ func CreateCryptoKey(id *string, updatedSecret chan&lt;- bool) <span class="cov0
 
         <span class="cov0" title="0">log.InfoLn(id, "Generated public key, private key, and aes seed")
 
-        if err = persistKeys(privateKey, publicKey, aesSeed); err != nil </span><span class="cov0" title="0">{
+        // Save the key to VSecM Safe's memory, and also save them to
+        // VSecM Safe's root key Kubernetes Secret.
+        // If the root key input mode is not manual, VSecM Safe will
+        // use a trusted backing store to retrieve the key in case of
+        // Pod crash or eviction. As of Mar,17, 2024 the only trusted
+        // backing store is the VSecM root key Kubernetes Secret; however
+        // this will change in the future.
+        if err = PersistKeys(privateKey, publicKey, aesSeed); err != nil </span><span class="cov0" title="0">{
                 log.FatalLn(id, "Failed to persist keys", err.Error())
         }</span>
 
@@ -1012,7 +1019,7 @@ import (
         "k8s.io/client-go/rest"
 )
 
-func persistKeys(privateKey, publicKey, aesSeed string) error <span class="cov0" title="0">{
+func PersistKeys(privateKey, publicKey, aesSeed string) error <span class="cov0" title="0">{
         config, err := rest.InClusterConfig()
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Wrap(err, "Error creating client config")
@@ -2597,6 +2604,8 @@ func Encrypted(cid string, w http.ResponseWriter, r *http.Request, spiffeid stri
 package receive
 
 import (
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/bootstrap"
+        "github.com/vmware-tanzu/secrets-manager/core/env"
         "io"
         "net/http"
         "strings"
@@ -2671,7 +2680,13 @@ func Keys(cid string, w http.ResponseWriter, r *http.Request, spiffeid string) <
         <span class="cov0" title="0">keysCombined := agePrivateKey + "\n" + agePublicKey + "\n" + aesCipherKey
         state.SetRootKey(keysCombined)
 
-        log.DebugLn(&amp;cid, "Keys: before response")
+        if env.ManualRootKeyUpdatesK8sSecret() </span><span class="cov0" title="0">{
+                if err := bootstrap.PersistKeys(agePrivateKey, agePublicKey, aesCipherKey); err != nil </span><span class="cov0" title="0">{
+                        log.ErrorLn(&amp;cid, "Keys: Problem persisting keys", err.Error())
+                }</span>
+        }
+
+        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Keys: before response")
 
         _, err := io.WriteString(w, "OK")
         if err != nil </span><span class="cov0" title="0">{
@@ -10009,6 +10024,22 @@ func RootKeyInputModeManual() bool <span class="cov8" title="1">{
                 return true
         }</span>
         <span class="cov8" title="1">return false</span>
+}
+
+// ManualRootKeyUpdatesK8sSecret returns a boolean indicating whether to
+// update the Kubernetes secret when the root key is provided manually to VSecM Safe.
+// If the environment variable is not set or its value is not "true", the function
+// returns false. Otherwise, the function returns true.
+func ManualRootKeyUpdatesK8sSecret() bool <span class="cov8" title="1">{
+        p := os.Getenv("VSECM_MANUAL_ROOT_KEY_UPDATES_K8S_SECRET")
+        if p == "" </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">if strings.ToLower(p) == "true" </span><span class="cov8" title="1">{
+                return true
+        }</span>
+        <span class="cov8" title="1">return false</span>
+
 }
 
 // DataPathForSafe returns the path to the safe data directory.
