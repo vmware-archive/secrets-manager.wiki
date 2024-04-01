@@ -4661,7 +4661,7 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
         }</span>
 
         // If we are here, then SPIFFE Workload API is functioning as expected.
-        // We’ll do one last check to ensure Sentinel can communicate with Safe
+        // We'll do one last check to ensure Sentinel can communicate with Safe
         // before executing the init commands.
 
         <span class="cov0" title="0">foreverCtx := context.WithoutCancel(ctx)
@@ -6083,7 +6083,7 @@ func acquireSource(ctx context.Context) (*workloadapi.X509Source, bool) <span cl
                 <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
                         log.Println(cid, "acquireSource: I am having trouble fetching my identity from SPIRE.", err.Error())
                         log.Println(cid,
-                                "acquireSource: I won’t proceed until you put me in a secured container.", err.Error())
+                                "acquireSource: I won't proceed until you put me in a secured container.", err.Error())
                         errorChan &lt;- err
                         return
                 }</span>
@@ -6125,7 +6125,7 @@ func Get(ctx context.Context, r *http.Request, showEncryptedSecrets bool) (strin
                         return nil
                 }</span>
 
-                <span class="cov0" title="0">return errors.New("I don’t know you, and it’s crazy: '" + id.String() + "'")</span>
+                <span class="cov0" title="0">return errors.New("I don't know you, and it's crazy: '" + id.String() + "'")</span>
         })
 
         <span class="cov0" title="0">safeUrl := "/sentinel/v1/secrets"
@@ -6222,7 +6222,7 @@ func createAuthorizer() tlsconfig.Authorizer <span class="cov0" title="0">{
                         return nil
                 }</span>
 
-                <span class="cov0" title="0">return errors.New("Post: I don’t know you, and it’s crazy: '" + id.String() + "'")</span>
+                <span class="cov0" title="0">return errors.New("Post: I don't know you, and it's crazy: '" + id.String() + "'")</span>
         })
 }
 
