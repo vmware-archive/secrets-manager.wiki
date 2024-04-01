@@ -4716,7 +4716,7 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
         if err != nil </span><span class="cov0" title="0">{
                 log.InfoLn(
                         cid,
-                        "RunInitCommands: no initialization file found... skipping custom initialization.",
+                        "RunInitCommands: no tombstone file found... skipping custom initialization.",
                 )
                 return
         }</span>
@@ -4730,10 +4730,12 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
 
         <span class="cov0" title="0">data, err := os.ReadFile(tombstonePath)
 
-        if strings.TrimSpace(string(data)) == "exit" </span><span class="cov0" title="0">{
+        log.InfoLn(cid, "tombstone data '", string(data), "'")
+
+        if strings.TrimSpace(string(data)) == "complete" </span><span class="cov0" title="0">{
                 log.InfoLn(
                         cid,
-                        "RunInitCommands: Initialization already exit... skipping custom initialization.",
+                        "RunInitCommands: Already initialized. Skipping custom initialization.",
                 )
                 return
         }</span>
@@ -11189,7 +11191,7 @@ func printFormattedInfo(id *string, info map[string]string) <span class="cov8" t
 
         <span class="cov8" title="1">for _, key := range infoKeys </span><span class="cov8" title="1">{
                 padding := strings.Repeat(" ", maxLength-len(key))
-                fmt.Printf("%s%s%s: %s\n", idp, padding, toCustomCase(key), info[key])
+                fmt.Printf("%s %s%s: %s\n", idp, padding, toCustomCase(key), info[key])
         }</span>
 }
 
