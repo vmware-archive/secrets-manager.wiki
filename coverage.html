@@ -4563,8 +4563,8 @@ import (
         "time"
 )
 
-func processCommandBlock(ctx context.Context, sc entity.SentinelCommand) <span class="cov0" title="0">{
-        safe.Post(ctx, sc)
+func processCommandBlock(ctx context.Context, sc entity.SentinelCommand) error <span class="cov0" title="0">{
+        return safe.Post(ctx, sc)
 }</span>
 
 func doSleep(seconds int) <span class="cov0" title="0">{
@@ -4587,11 +4587,13 @@ package initialization
 import (
         "bufio"
         "context"
+        "fmt"
         "strconv"
         "strings"
         "time"
 
         "github.com/vmware-tanzu/secrets-manager/app/sentinel/internal/safe"
+        "github.com/vmware-tanzu/secrets-manager/core/backoff"
         entity "github.com/vmware-tanzu/secrets-manager/core/entity/data/v1"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
@@ -4631,6 +4633,8 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
 
         src, acquired := spiffe.AcquireSourceForSentinel(ctx)
         if !acquired </span><span class="cov0" title="0">{
+                log.TraceLn(cid, "RunInitCommands: failed to acquire source (0)")
+
                 timeout := env.InitCommandRunnerWaitTimeoutForSentinel()
 
                 timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
@@ -4639,16 +4643,28 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
                 ticker := time.NewTicker(10 * time.Second)
                 defer ticker.Stop()
 
+                log.InfoLn(cid, "RunInitCommands: will retry with timeout", timeout.String())
+
         free:
                 for </span><span class="cov0" title="0">{
                         select </span>{
                         case &lt;-timeoutCtx.Done():<span class="cov0" title="0">
-                                log.ErrorLn(cid, "Failed to acquire source at RunInitCommands (1)")
+                                log.ErrorLn(
+                                        cid,
+                                        "Failed to acquire source at RunInitCommands in a timely manner (1)",
+                                )
+
+                                // TODO: optionally crash.
+                                // the crash should be based on a config var, and it should be off by default.
+
                                 return</span>
                         case &lt;-ticker.C:<span class="cov0" title="0">
-                                log.InfoLn(cid, "Acquired source (1)")
                                 src, acquired = spiffe.AcquireSourceForSentinel(timeoutCtx)
+
+                                log.InfoLn(cid, "RunInitCommands: is source acquired? (1)", acquired)
+
                                 if acquired </span><span class="cov0" title="0">{
+                                        log.TraceLn(cid, "RunInitCommands: source acquired... breaking (1)")
                                         break free</span>
                                 }
                         }
@@ -4657,6 +4673,10 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
 
         <span class="cov0" title="0">if src == nil </span><span class="cov0" title="0">{
                 log.ErrorLn(cid, "Failed to acquire source at RunInitCommands (2)")
+
+                // TODO: optionally crash.
+                // the crash should be based on a config var, and it should be off by default.
+
                 return
         }</span>
 
@@ -4668,11 +4688,14 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
         ticker := time.NewTicker(10 * time.Second)
         defer ticker.Stop()
 
+        log.InfoLn(cid, "RunInitCommands: acquired source. checking connectivity to Safe")
+
         canEstablishedConnectivityToSafe := false
         if src, acquired := spiffe.AcquireSourceForSentinel(foreverCtx); acquired </span><span class="cov0" title="0">{
-                log.TraceLn(cid, "Acquired source (2)")
+                log.TraceLn(cid, "is source acquired (2)?", acquired)
 
                 if err := safe.Check(foreverCtx, src); err == nil </span><span class="cov0" title="0">{
+                        log.TraceLn(cid, "RunInitCommands: can establish connection... (1)")
                         canEstablishedConnectivityToSafe = true
                 }</span>
         }
@@ -4680,6 +4703,10 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
 <span class="cov0" title="0">dance:
         for </span><span class="cov0" title="0">{
                 if canEstablishedConnectivityToSafe </span><span class="cov0" title="0">{
+                        log.TraceLn(
+                                cid,
+                                "RunInitCommands: can establish connection... breaking (2)",
+                        )
                         break dance</span>
                 }
 
@@ -4701,8 +4728,10 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
                 <span class="cov0" title="0">select </span>{
                 case &lt;-ticker.C:<span class="cov0" title="0">
                         err := safe.Check(foreverCtx, src)
-
                         if err == nil </span><span class="cov0" title="0">{
+                                log.InfoLn(
+                                        cid, "RunInitCommands: can establish connection... breaking (3)",
+                                )
                                 break dance</span>
                         }
 
@@ -4718,6 +4747,10 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
                         cid,
                         "RunInitCommands: no tombstone file found... skipping custom initialization.",
                 )
+
+                // TODO: optionally crash.
+                // the crash should be based on a config var, and it should be off by default.
+
                 return
         }</span>
 
@@ -4730,7 +4763,7 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
 
         <span class="cov0" title="0">data, err := os.ReadFile(tombstonePath)
 
-        log.InfoLn(cid, "tombstone data '", string(data), "'")
+        log.InfoLn(cid, fmt.Sprintf("tombstone:'%s'", string(data)))
 
         if strings.TrimSpace(string(data)) == "complete" </span><span class="cov0" title="0">{
                 log.InfoLn(
@@ -4782,8 +4815,28 @@ out:
                                 continue</span>
                         }
 
-                        <span class="cov0" title="0">processCommandBlock(ctx, sc)
-                        sc = entity.SentinelCommand{}
+                        // TODO: get some of these from env vars.
+                        <span class="cov0" title="0">s := backoff.Strategy{
+                                MaxRetries:  20,
+                                Delay:       1000,
+                                Exponential: true,
+                                MaxDuration: 30 * time.Second,
+                        }
+
+                        err = backoff.Retry("vsecm-system", func() error </span><span class="cov0" title="0">{
+                                log.TraceLn(cid, "RunInitCommands: processCommandBlock: retrying with exponential backoff")
+
+                                return processCommandBlock(ctx, sc)
+                        }</span>, s)
+
+                        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                                log.ErrorLn(cid, "RunInitCommands: error processing command block: ", err.Error())
+
+                                // TODO: optionally crash.
+                                // the crash should be based on a config var, and it should be off by default.
+                        }</span>
+
+                        <span class="cov0" title="0">sc = entity.SentinelCommand{}
                         continue</span>
                 }
 
@@ -4829,14 +4882,34 @@ out:
                 )
         }</span>
 
-        // Assign a secret for VSecM Keystone
-        <span class="cov0" title="0">processCommandBlock(ctx, entity.SentinelCommand{
-                WorkloadIds: []string{"vsecm-keystone"},
-                Namespaces:  []string{"vsecm-system"},
-                Secret:      "keystone-init",
-        })
+        // TODO: get some of these from env vars.
+        <span class="cov0" title="0">s := backoff.Strategy{
+                MaxRetries:  20,
+                Delay:       1000,
+                Exponential: true,
+                MaxDuration: 30 * time.Second,
+        }
 
-        safe.PostInitializationComplete(ctx)</span>
+        err = backoff.Retry("vsecm-system", func() error </span><span class="cov0" title="0">{
+                log.TraceLn(cid, "RunInitCommands: processCommandBlock: retrying with exponential backoff")
+
+                // Assign a secret for VSecM Keystone
+                return processCommandBlock(ctx, entity.SentinelCommand{
+                        WorkloadIds: []string{"vsecm-keystone"},
+                        Namespaces:  []string{"vsecm-system"},
+                        Secret:      "keystone-init",
+                })
+        }</span>, s)
+
+        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                log.ErrorLn(cid, "RunInitCommands: error setting keystone secret: ", err.Error())
+
+                // TODO: optionally crash.
+                // the crash should be based on a config var, and it should be off by default.
+        }</span> else<span class="cov0" title="0"> {
+                log.InfoLn(cid, "RunInitCommands: keystone secret set successfully.")
+                safe.PostInitializationComplete(ctx)
+        }</span>
 }
 </pre>
 		
@@ -5392,7 +5465,7 @@ import (
         "bytes"
         "context"
         "encoding/json"
-        "errors"
+        "github.com/pkg/errors"
         "github.com/vmware-tanzu/secrets-manager/core/spiffe"
         "io"
         "net/http"
@@ -5524,28 +5597,30 @@ func printPayloadError(cid *string, err error) <span class="cov0" title="0">{
         log.ErrorLn(cid, "Post: I am having problem generating the payload.", err.Error())
 }</span>
 
-func doDelete(cid *string, client *http.Client, p string, md []byte) <span class="cov0" title="0">{
+func doDelete(cid *string, client *http.Client, p string, md []byte) error <span class="cov0" title="0">{
         req, err := http.NewRequest(http.MethodDelete, p, bytes.NewBuffer(md))
         if err != nil </span><span class="cov0" title="0">{
-                log.ErrorLn(cid, "Post:Delete: Problem connecting to VSecM Safe API endpoint URL.", err.Error())
-                return
+                return errors.Wrap(err, "Post:Delete: Problem connecting to VSecM Safe API endpoint URL.")
         }</span>
+
         <span class="cov0" title="0">req.Header.Set("Content-Type", "application/json")
+
         r, err := client.Do(req)
         if err != nil </span><span class="cov0" title="0">{
-                log.ErrorLn(cid, "Post:Delete: Problem connecting to VSecM Safe API endpoint URL.", err.Error())
-                return
+                return errors.Wrap(err, "Post:Delete: Problem connecting to VSecM Safe API endpoint URL.")
         }</span>
-        <span class="cov0" title="0">respond(cid, r)</span>
+
+        <span class="cov0" title="0">respond(cid, r)
+        return nil</span>
 }
 
-func doPost(cid *string, client *http.Client, p string, md []byte) <span class="cov0" title="0">{
+func doPost(cid *string, client *http.Client, p string, md []byte) error <span class="cov0" title="0">{
         r, err := client.Post(p, "application/json", bytes.NewBuffer(md))
         if err != nil </span><span class="cov0" title="0">{
-                log.ErrorLn(cid, "Post: Problem connecting to VSecM Safe API endpoint URL.", err.Error())
-                return
+                return errors.Wrap(err, "Post: Problem connecting to VSecM Safe API endpoint URL.")
         }</span>
-        <span class="cov0" title="0">respond(cid, r)</span>
+        <span class="cov0" title="0">respond(cid, r)
+        return nil</span>
 }
 
 // PostInitializationComplete is a function that signals the completion of a
@@ -5645,14 +5720,13 @@ var seed = time.Now().UnixNano()
 
 func Post(parentContext context.Context,
         sc entity.SentinelCommand,
-) <span class="cov0" title="0">{
+) error <span class="cov0" title="0">{
         ctxWithTimeout, cancel := context.WithTimeout(
                 parentContext,
                 env.SourceAcquisitionTimeoutForSafe(),
         )
         defer cancel()
 
-        // TODO: enhance this.
         cid := ctxWithTimeout.Value("correlationId").(*string)
 
         ids := ""
@@ -5683,17 +5757,13 @@ func Post(parentContext context.Context,
         <span class="cov0" title="0">select </span>{
         case &lt;-ctxWithTimeout.Done():<span class="cov0" title="0">
                 if errors.Is(ctxWithTimeout.Err(), context.DeadlineExceeded) </span><span class="cov0" title="0">{
-                        log.ErrorLn(
-                                cid,
+                        return errors.Wrap(
+                                ctxWithTimeout.Err(),
                                 "Post: I cannot execute command because I cannot talk to SPIRE.",
                         )
-                        return
                 }</span>
 
-                <span class="cov0" title="0">log.ErrorLn(
-                        cid,
-                        "Post: Operation was cancelled due to an unknown reason.",
-                )</span>
+                <span class="cov0" title="0">return errors.New("Post: Operation was cancelled due to an unknown reason.")</span>
         case source := &lt;-sourceChan:<span class="cov0" title="0">
                 defer func() </span><span class="cov0" title="0">{
                         if source == nil </span><span class="cov0" title="0">{
@@ -5706,9 +5776,8 @@ func Post(parentContext context.Context,
                 }()
 
                 <span class="cov0" title="0">proceed := &lt;-proceedChan
-
                 if !proceed </span><span class="cov0" title="0">{
-                        return
+                        return errors.New("Post: Could not acquire source for Sentinel.")
                 }</span>
 
                 <span class="cov0" title="0">authorizer := createAuthorizer()
@@ -5716,8 +5785,7 @@ func Post(parentContext context.Context,
                 if sc.InputKeys != "" </span><span class="cov0" title="0">{
                         p, err := url.JoinPath(env.EndpointUrlForSafe(), "/sentinel/v1/keys")
                         if err != nil </span><span class="cov0" title="0">{
-                                printEndpointError(cid, err)
-                                return
+                                return errors.New("Post: I am having problem generating VSecM Safe secrets api endpoint URL.")
                         }</span>
 
                         <span class="cov0" title="0">tlsConfig := tlsconfig.MTLSClientConfig(source, source, authorizer)
@@ -5729,19 +5797,16 @@ func Post(parentContext context.Context,
 
                         parts := strings.Split(sc.InputKeys, "\n")
                         if len(parts) != 3 </span><span class="cov0" title="0">{
-                                printPayloadError(cid, errors.New("post: Bad data! Very bad data"))
-                                return
+                                return errors.New("post: Bad data! Very bad data")
                         }</span>
 
                         <span class="cov0" title="0">sr := newInputKeysRequest(parts[0], parts[1], parts[2])
                         md, err := json.Marshal(sr)
                         if err != nil </span><span class="cov0" title="0">{
-                                printPayloadError(cid, err)
-                                return
+                                return errors.Wrap(err, "Post: I am having problem generating the payload.")
                         }</span>
 
-                        <span class="cov0" title="0">doPost(cid, client, p, md)
-                        return</span>
+                        <span class="cov0" title="0">return doPost(cid, client, p, md)</span>
                 }
 
                 // Generate pattern-based random secrets if the secret has the prefix.
@@ -5759,8 +5824,10 @@ func Post(parentContext context.Context,
 
                 <span class="cov0" title="0">p, err := url.JoinPath(env.EndpointUrlForSafe(), "/sentinel/v1/secrets")
                 if err != nil </span><span class="cov0" title="0">{
-                        printEndpointError(cid, err)
-                        return
+                        return errors.Wrap(
+                                err,
+                                "Post: I am having problem generating VSecM Safe secrets api endpoint URL.",
+                        )
                 }</span>
 
                 <span class="cov0" title="0">tlsConfig := tlsconfig.MTLSClientConfig(source, source, authorizer)
@@ -5776,16 +5843,14 @@ func Post(parentContext context.Context,
 
                 md, err := json.Marshal(sr)
                 if err != nil </span><span class="cov0" title="0">{
-                        printPayloadError(cid, err)
-                        return
+                        return errors.Wrap(err, "Post: I am having problem generating the payload.")
                 }</span>
 
                 <span class="cov0" title="0">if sc.DeleteSecret </span><span class="cov0" title="0">{
-                        doDelete(cid, client, p, md)
-                        return
+                        return doDelete(cid, client, p, md)
                 }</span>
 
-                <span class="cov0" title="0">doPost(cid, client, p, md)</span>
+                <span class="cov0" title="0">return doPost(cid, client, p, md)</span>
         }
 }
 </pre>
@@ -7983,6 +8048,8 @@ import (
         "github.com/vmware-tanzu/secrets-manager/ci/test/io"
         "github.com/vmware-tanzu/secrets-manager/ci/test/vsecm"
         "github.com/vmware-tanzu/secrets-manager/ci/test/wait"
+        "regexp"
+        "strings"
 )
 
 func DeleteSecret() error <span class="cov0" title="0">{
@@ -8072,9 +8139,19 @@ func SetEncryptedSecret(value string) error <span class="cov0" title="0">{
                 return errors.New("SetEncryptedSecret: Encrypted secret is empty")
         }</span>
 
+        <span class="cov0" title="0">lines := strings.Split(res, "\n")
+        out := ""
+        // Remove the lines that do not contain the secret to encrypt.
+        for _, line := range lines </span><span class="cov0" title="0">{
+                logLinePattern := regexp.MustCompile(`\[(INFO|DEBUG|WARN|ERROR)\]`)
+                if !logLinePattern.MatchString(line) &amp;&amp; strings.TrimSpace(line) != "" </span><span class="cov0" title="0">{
+                        out += line
+                }</span>
+        }
+
         // Assuming res is the encrypted secret, now setting it.
         <span class="cov0" title="0">_, err = io.Exec("kubectl", "exec", sentinel, "-n", "vsecm-system",
-                "--", "safe", "-w", "example", "-n", "default", "-s", res, "-e")
+                "--", "safe", "-w", "example", "-n", "default", "-s", out, "-e")
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Wrap(err, "SetEncryptedSecret: Failed to set encrypted secret")
         }</span>
@@ -11474,6 +11551,7 @@ func AcquireSourceForSentinel(ctx context.Context) (*workloadapi.X509Source, boo
 
         <span class="cov0" title="0">select </span>{
         case source := &lt;-resultChan:<span class="cov0" title="0">
+                log.InfoLn(cid, "acquireSource: Source acquired.")
                 return source, true</span>
         case err := &lt;-errorChan:<span class="cov0" title="0">
                 log.ErrorLn(cid, "acquireSource: I cannot execute command because I cannot talk to SPIRE.", err.Error())
