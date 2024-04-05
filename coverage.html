@@ -4632,6 +4632,10 @@ import (
 // returns early. Errors encountered while reading the file or closing it are
 // logged as errors.
 func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
+        // If `true`, instead of retrying with a backoff, kill the pod, and let the
+        // deployment controller restart it to initiate a new retry.
+        terminateAsap := env.TerminateSentinelOnInitCommandConnectivityFailure()
+
         cid := ctx.Value("correlationId").(*string)
 
         waitInterval := env.InitCommandRunnerWaitIntervalForSentinel()
@@ -4657,8 +4661,13 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
                         log.TraceLn(cid, "RunInitCommands:AcquireSource: acquireSourceForSentinel: 000")
                         _, acquired := spiffe.AcquireSourceForSentinel(ctx)
                         if !acquired </span><span class="cov0" title="0">{
-                                return errors.New("RunInitCommands:AcquireSource: failed to acquire source 000")
-                        }</span>
+                                log.TraceLn(cid, "RunInitCommands:AcquireSource: failed to acquire source.")
+                                if terminateAsap </span><span class="cov0" title="0">{
+                                        panic("RunInitCommands:AcquireSource: failed to acquire source")</span>
+                                }
+
+                                <span class="cov0" title="0">return errors.New("RunInitCommands:AcquireSource: failed to acquire source 000")</span>
+                        }
 
                         <span class="cov0" title="0">return nil</span>
                 }, s)
@@ -4688,15 +4697,23 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
                         src, acquired := spiffe.AcquireSourceForSentinel(ctx)
                         if !acquired </span><span class="cov0" title="0">{
                                 log.TraceLn(cid, "RunInitCommands:CheckConnectivity: failed to acquire source.")
-                                return errors.New("RunInitCommands:CheckConnectivity: failed to acquire source")
-                        }</span>
+                                if terminateAsap </span><span class="cov0" title="0">{
+                                        panic("RunInitCommands:CheckConnectivity: failed to acquire source")</span>
+                                }
+
+                                <span class="cov0" title="0">return errors.New("RunInitCommands:CheckConnectivity: failed to acquire source")</span>
+                        }
 
                         <span class="cov0" title="0">log.TraceLn(cid, "RunInitCommands:CheckConnectivity: acquired source successfully")
 
                         if err := safe.Check(ctx, src); err != nil </span><span class="cov0" title="0">{
                                 log.TraceLn(cid, "RunInitCommands:CheckConnectivity: failed to verify connection to safe:", err.Error())
-                                return errors.Wrap(err, "RunInitCommands:CheckConnectivity: cannot establish connection to safe 001")
-                        }</span>
+                                if terminateAsap </span><span class="cov0" title="0">{
+                                        panic("RunInitCommands:CheckConnectivity: failed to verify connection to safe")</span>
+                                }
+
+                                <span class="cov0" title="0">return errors.Wrap(err, "RunInitCommands:CheckConnectivity: cannot establish connection to safe 001")</span>
+                        }
 
                         <span class="cov0" title="0">log.TraceLn(cid, "RunInitCommands:CheckConnectivity: success")
                         return nil</span>
@@ -4721,10 +4738,6 @@ func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
                         cid,
                         "RunInitCommands: no tombstone file found... skipping custom initialization.",
                 )
-
-                // TODO: optionally crash.
-                // the crash should be based on a config var, and it should be off by default.
-
                 return
         }</span>
 
@@ -4802,19 +4815,37 @@ dance:
                         }
 
                         err = backoff.Retry("RunInitCommands:ProcessCommandBlock", func() error </span><span class="cov0" title="0">{
-                                log.TraceLn(cid, "RunInitCommands:ProcessCommandBlock: processCommandBlock: retrying with exponential backoff")
+                                log.TraceLn(
+                                        cid,
+                                        "RunInitCommands:ProcessCommandBlock: processCommandBlock: retrying with exponential backoff",
+                                )
 
-                                return processCommandBlock(ctx, sc)
-                        }</span>, s)
+                                err := processCommandBlock(ctx, sc)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        log.ErrorLn(
+                                                cid,
+                                                "RunInitCommands:ProcessCommandBlock:error:",
+                                                err.Error(),
+                                        )
+                                        if terminateAsap </span><span class="cov0" title="0">{
+                                                panic("RunInitCommands:ProcessCommandBlock failed")</span>
+                                        }
+                                }
+                                <span class="cov0" title="0">return err</span>
+                        }, s)
 
                         <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
-                                log.ErrorLn(cid, "RunInitCommands: error processing command block: ", err.Error())
+                                log.ErrorLn(
+                                        cid,
+                                        "RunInitCommands: error processing command block: ",
+                                        err.Error(),
+                                )
+                                if terminateAsap </span><span class="cov0" title="0">{
+                                        panic("RunInitCommands: error processing command block")</span>
+                                }
+                        }
 
-                                // TODO: optionally crash.
-                                // the crash should be based on a config var, and it should be off by default.
-                        }</span>
-
-                        <span class="cov0" title="0">log.TraceLn(cid, "scanner: after delimeter")
+                        <span class="cov0" title="0">log.TraceLn(cid, "scanner: after delimiter")
 
                         sc = entity.SentinelCommand{}
                         continue</span>
@@ -4866,7 +4897,10 @@ dance:
                         "RunInitCommands: Error reading initialization file: ",
                         err.Error(),
                 )
-        }</span>
+                if terminateAsap </span><span class="cov0" title="0">{
+                        panic("RunInitCommands: Error reading initialization file")</span>
+                }
+        }
 
         // TODO: get some of these from env vars.
         <span class="cov0" title="0">s := backoff.Strategy{
@@ -4889,13 +4923,14 @@ dance:
 
         <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
                 log.ErrorLn(cid, "RunInitCommands: error setting keystone secret: ", err.Error())
+                if terminateAsap </span><span class="cov0" title="0">{
+                        panic("RunInitCommands: error setting keystone secret")</span>
+                }
+                <span class="cov0" title="0">return</span>
+        }
 
-                // TODO: optionally crash.
-                // the crash should be based on a config var, and it should be off by default.
-        }</span> else<span class="cov0" title="0"> {
-                log.InfoLn(cid, "RunInitCommands: keystone secret set successfully.")
-                safe.PostInitializationComplete(ctx)
-        }</span>
+        <span class="cov0" title="0">log.InfoLn(cid, "RunInitCommands: keystone secret set successfully.")
+        safe.PostInitializationComplete(ctx)</span>
 }
 </pre>
 		
@@ -10333,6 +10368,14 @@ func InitCommandRunnerWaitIntervalForSentinel() time.Duration <span class="cov0"
         <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
 }
 
+func TerminateSentinelOnInitCommandConnectivityFailure() bool <span class="cov0" title="0">{
+        p := os.Getenv("VSECM_SENTINEL_TERMINATE_ON_INIT_COMMAND_CONNECTIVITY_FAILURE")
+        if p == "" </span><span class="cov0" title="0">{
+                return false
+        }</span>
+        <span class="cov0" title="0">return p == "true"</span>
+}
+
 // OIDCProviderBaseUrlForSentinel returns the prefix to be used for the names of secrets that
 // VSecM Safe stores, when it is configured to persist the secret in the Kubernetes
 // cluster as Kubernetes `Secret` objects.
@@ -10355,7 +10398,7 @@ func OIDCProviderBaseUrlForSentinel() string <span class="cov0" title="0">{
 func SentinelEnableOIDCResourceServer() bool <span class="cov0" title="0">{
         p := os.Getenv("VSECM_SENTINEL_ENABLE_OIDC_RESOURCE_SERVER")
         if p == "" </span><span class="cov0" title="0">{
-                p = "false"
+                return false
         }</span>
         <span class="cov0" title="0">return p == "true"</span>
 }
