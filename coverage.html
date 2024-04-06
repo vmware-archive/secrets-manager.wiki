@@ -251,7 +251,7 @@
 				
 				<option value="file97">github.com/vmware-tanzu/secrets-manager/core/env/endpoint.go (100.0%)</option>
 				
-				<option value="file98">github.com/vmware-tanzu/secrets-manager/core/env/init.go (100.0%)</option>
+				<option value="file98">github.com/vmware-tanzu/secrets-manager/core/env/init.go (50.0%)</option>
 				
 				<option value="file99">github.com/vmware-tanzu/secrets-manager/core/env/keygen.go (0.0%)</option>
 				
@@ -356,6 +356,7 @@
 package main
 
 import (
+        "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
         "github.com/vmware-tanzu/secrets-manager/core/system"
         "github.com/vmware-tanzu/secrets-manager/sdk/startup"
@@ -365,7 +366,12 @@ func main() <span class="cov0" title="0">{
         id := "AEGIICNT"
 
         log.InfoLn(&amp;id, "Starting VSecM Init Container")
-        go startup.Watch()
+
+        // Wait for a specified duration before exiting the init container.
+        // This can be useful when you want things to reconcile before
+        // starting the main container.
+        d := env.WaitBeforeExitForInitContainer()
+        go startup.Watch(d)
 
         //Print the diagnostic information about the environment.
         envVarsToPrint := []string{"APP_VERSION", "VSECM_LOG_LEVEL",
@@ -9709,6 +9715,18 @@ func PollIntervalForInitContainer() time.Duration <span class="cov8" title="1">{
         }</span>
         <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
+
+func WaitBeforeExitForInitContainer() time.Duration <span class="cov0" title="0">{
+        p := os.Getenv("VSECM_INIT_CONTAINER_WAIT_BEFORE_EXIT")
+        if p == "" </span><span class="cov0" title="0">{
+                p = "0"
+        }</span>
+        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov0" title="0">{
+                return 0 * time.Millisecond
+        }</span>
+        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
+}
 </pre>
 		
 		<pre class="file" id="file99" style="display: none">package env
@@ -12437,7 +12455,10 @@ func initialized() bool <span class="cov0" title="0">{
 // Watch continuously polls the associated secret of the workload to exist.
 // If the secret exists, and it is not empty, the function exits the init
 // container with a success status code (0).
-func Watch() <span class="cov0" title="0">{
+//
+//   - waitTimeBeforeExit: The duration to wait before a successful exit from
+//     the function.
+func Watch(waitTimeBeforeExit time.Duration) <span class="cov0" title="0">{
         interval := env.PollIntervalForInitContainer()
         ticker := time.NewTicker(interval)
 
@@ -12452,6 +12473,9 @@ func Watch() <span class="cov0" title="0">{
                         log.InfoLn(&amp;cid, "init:: tick")
                         if initialized() </span><span class="cov0" title="0">{
                                 log.InfoLn(&amp;cid, "initialized... exiting the init process")
+
+                                time.Sleep(waitTimeBeforeExit)
+
                                 os.Exit(0)
                         }</span>
                 }
