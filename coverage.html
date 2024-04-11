@@ -5331,18 +5331,18 @@ func main() <span class="cov0" title="0">{
         }()
 
         <span class="cov0" title="0">safe.Post(ctx, entity.SentinelCommand{
-                WorkloadIds:  *workloadIds,
-                Secret:       *secret,
-                Namespaces:   *namespaces,
-                BackingStore: *backingStore,
-                Template:     *template,
-                Format:       *format,
-                Encrypt:      *encrypt,
-                DeleteSecret: *deleteSecret,
-                AppendSecret: *appendSecret,
-                InputKeys:    *inputKeys,
-                NotBefore:    *notBefore,
-                Expires:      *expires,
+                WorkloadIds:        *workloadIds,
+                Secret:             *secret,
+                Namespaces:         *namespaces,
+                BackingStore:       *backingStore,
+                Template:           *template,
+                Format:             *format,
+                Encrypt:            *encrypt,
+                DeleteSecret:       *deleteSecret,
+                AppendSecret:       *appendSecret,
+                SerializedRootKeys: *inputKeys,
+                NotBefore:          *notBefore,
+                Expires:            *expires,
         })</span>
 }
 </pre>
@@ -5973,7 +5973,9 @@ func Post(parentContext context.Context,
 
                 <span class="cov0" title="0">authorizer := createAuthorizer()
 
-                if sc.InputKeys != "" </span><span class="cov0" title="0">{
+                if sc.SerializedRootKeys != "" </span><span class="cov0" title="0">{
+                        log.InfoLn(cid, "Post: I am going to post the root keys.")
+
                         p, err := url.JoinPath(env.EndpointUrlForSafe(), "/sentinel/v1/keys")
                         if err != nil </span><span class="cov0" title="0">{
                                 return errors.New("Post: I am having problem generating VSecM Safe secrets api endpoint URL.")
@@ -5986,12 +5988,12 @@ func Post(parentContext context.Context,
                                 },
                         }
 
-                        parts := strings.Split(sc.InputKeys, "\n")
+                        parts := strings.Split(sc.SerializedRootKeys, "\n")
                         if len(parts) != 3 </span><span class="cov0" title="0">{
                                 return errors.New("post: Bad data! Very bad data")
                         }</span>
 
-                        <span class="cov0" title="0">sr := newInputKeysRequest(parts[0], parts[1], parts[2])
+                        <span class="cov0" title="0">sr := newRootKeyUpdateRequest(parts[0], parts[1], parts[2])
                         md, err := json.Marshal(sr)
                         if err != nil </span><span class="cov0" title="0">{
                                 return errors.Wrap(err, "Post: I am having problem generating the payload.")
@@ -6000,8 +6002,10 @@ func Post(parentContext context.Context,
                         <span class="cov0" title="0">return doPost(cid, client, p, md)</span>
                 }
 
+                <span class="cov0" title="0">log.InfoLn(cid, "Post: I am going to post the secrets.")
+
                 // Generate pattern-based random secrets if the secret has the prefix.
-                <span class="cov0" title="0">if strings.HasPrefix(sc.Secret, env.SecretGenerationPrefix()) </span><span class="cov0" title="0">{
+                if strings.HasPrefix(sc.Secret, env.SecretGenerationPrefix()) </span><span class="cov0" title="0">{
                         sc.Secret = strings.Replace(
                                 sc.Secret, env.SecretGenerationPrefix(), "", 1,
                         )
@@ -6060,7 +6064,7 @@ package safe
 
 import reqres "github.com/vmware-tanzu/secrets-manager/core/entity/reqres/safe/v1"
 
-func newInputKeysRequest(ageSecretKey, agePublicKey, aesCipherKey string,
+func newRootKeyUpdateRequest(ageSecretKey, agePublicKey, aesCipherKey string,
 ) reqres.KeyInputRequest <span class="cov0" title="0">{
         return reqres.KeyInputRequest{
                 AgeSecretKey: ageSecretKey,
@@ -6265,18 +6269,18 @@ func HandleCommandSecrets(w http.ResponseWriter, r *http.Request, req *SecretReq
 
         <span class="cov0" title="0">responseBody, err := safe.Post(ctx, r,
                 entity.SentinelCommand{
-                        WorkloadIds:  req.Workloads,
-                        Secret:       req.Secret,
-                        Namespaces:   req.Namespaces,
-                        BackingStore: req.BackingStore,
-                        Template:     req.Template,
-                        Format:       req.Format,
-                        Encrypt:      req.Encrypt,
-                        DeleteSecret: req.Delete,
-                        AppendSecret: req.Append,
-                        InputKeys:    req.InputKeys,
-                        NotBefore:    req.NotBefore,
-                        Expires:      req.Expires,
+                        WorkloadIds:        req.Workloads,
+                        Secret:             req.Secret,
+                        Namespaces:         req.Namespaces,
+                        BackingStore:       req.BackingStore,
+                        Template:           req.Template,
+                        Format:             req.Format,
+                        Encrypt:            req.Encrypt,
+                        DeleteSecret:       req.Delete,
+                        AppendSecret:       req.Append,
+                        SerializedRootKeys: req.InputKeys,
+                        NotBefore:          req.NotBefore,
+                        Expires:            req.Expires,
                 })
 
         if err != nil </span><span class="cov0" title="0">{
@@ -6793,7 +6797,7 @@ func Post(parentContext context.Context, r *http.Request, sc entity.SentinelComm
 
                 <span class="cov0" title="0">authorizer := createAuthorizer()
 
-                if sc.InputKeys != "" </span><span class="cov0" title="0">{
+                if sc.SerializedRootKeys != "" </span><span class="cov0" title="0">{
                         p, err := url.JoinPath(env.EndpointUrlForSafe(), "/sentinel/v1/keys")
                         if err != nil </span><span class="cov0" title="0">{
                                 return "", printEndpointError(cid, err)
@@ -6806,7 +6810,7 @@ func Post(parentContext context.Context, r *http.Request, sc entity.SentinelComm
                                 },
                         }
 
-                        parts := strings.Split(sc.InputKeys, "\n")
+                        parts := strings.Split(sc.SerializedRootKeys, "\n")
                         if len(parts) != 3 </span><span class="cov0" title="0">{
                                 return "", printPayloadError(cid, errors.New("post: Bad data! Very bad data"))
                         }</span>
@@ -9569,20 +9573,20 @@ type VSecMInternalCommand struct {
 }
 
 type SentinelCommand struct {
-        WorkloadIds     []string
-        Namespaces      []string
-        Secret          string
-        Template        string
-        DeleteSecret    bool
-        AppendSecret    bool
-        BackingStore    string
-        Format          string
-        Encrypt         bool
-        NotBefore       string
-        Expires         string
-        InputKeys       string
-        ShouldSleep     bool
-        SleepIntervalMs int
+        WorkloadIds        []string
+        Namespaces         []string
+        Secret             string
+        Template           string
+        DeleteSecret       bool
+        AppendSecret       bool
+        BackingStore       string
+        Format             string
+        Encrypt            bool
+        NotBefore          string
+        Expires            string
+        SerializedRootKeys string
+        ShouldSleep        bool
+        SleepIntervalMs    int
 }
 
 type (
