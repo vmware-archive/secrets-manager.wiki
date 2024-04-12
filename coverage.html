@@ -4955,13 +4955,27 @@ dance:
                         sc.Secret = value</span>
                 case transformation:<span class="cov0" title="0">
                         sc.Template = value</span>
+                case encrypt:<span class="cov0" title="0">
+                        sc.Encrypt = true</span>
+                case remove:<span class="cov0" title="0">
+                        sc.DeleteSecret = true</span>
+                case join:<span class="cov0" title="0">
+                        sc.AppendSecret = true</span>
+                case format:<span class="cov0" title="0">
+                        sc.Format = value</span>
+                case keys:<span class="cov0" title="0">
+                        sc.SerializedRootKeys = value</span>
+                case notBefore:<span class="cov0" title="0">
+                        sc.NotBefore = value</span>
+                case expires:<span class="cov0" title="0">
+                        sc.Expires = value</span>
                 case sleep:<span class="cov0" title="0">
                         sc.ShouldSleep = true
-                        intms, err := strconv.Atoi(value)
+                        intervalMs, err := strconv.Atoi(value)
                         if err != nil </span><span class="cov0" title="0">{
                                 log.ErrorLn(cid, "RunInitCommands: Error parsing sleep interval: ", err.Error())
                         }</span>
-                        <span class="cov0" title="0">sc.SleepIntervalMs = intms</span>
+                        <span class="cov0" title="0">sc.SleepIntervalMs = intervalMs</span>
                 default:<span class="cov0" title="0">
                         log.InfoLn(cid, "RunInitCommands: unknown command: ", key)</span>
                 }
@@ -6345,20 +6359,19 @@ import (
 )
 
 type SecretRequest struct {
-        Workloads    []string `json:"workload"`
-        Secret       string   `json:"secret"`
-        Namespaces   []string `json:"namespaces,omitempty"`
-        UseK8s       bool     `json:"use-k8s,omitempty"`
-        Encrypt      bool     `json:"encrypt,omitempty"`
-        Delete       bool     `json:"delete,omitempty"`
-        Append       bool     `json:"append,omitempty"`
-        List         bool     `json:"list,omitempty"`
-        Template     string   `json:"template,omitempty"`
-        Format       string   `json:"format,omitempty"`
-        BackingStore string   `json:"store,omitempty"`
-        InputKeys    string   `json:"input-keys,omitempty"`
-        NotBefore    string   `json:"nbf,omitempty"`
-        Expires      string   `json:"exp,omitempty"`
+        Workloads          []string `json:"workload"`
+        Secret             string   `json:"secret"`
+        Namespaces         []string `json:"namespaces,omitempty"`
+        Encrypt            bool     `json:"encrypt,omitempty"`
+        Delete             bool     `json:"delete,omitempty"`
+        Append             bool     `json:"append,omitempty"`
+        List               bool     `json:"list,omitempty"`
+        Template           string   `json:"template,omitempty"`
+        Format             string   `json:"format,omitempty"`
+        BackingStore       string   `json:"store,omitempty"`
+        SerializedRootKeys string   `json:"root-keys,omitempty"`
+        NotBefore          string   `json:"nbf,omitempty"`
+        Expires            string   `json:"exp,omitempty"`
 }
 
 func HandleCommandSecrets(w http.ResponseWriter, r *http.Request, req *SecretRequest) <span class="cov0" title="0">{
@@ -6400,7 +6413,7 @@ func HandleCommandSecrets(w http.ResponseWriter, r *http.Request, req *SecretReq
                 req.Namespaces = []string{"default"}
         }</span>
 
-        <span class="cov0" title="0">if invalidInput(req.Workloads, req.Encrypt, req.InputKeys, req.Secret, req.Delete) </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if invalidInput(req.Workloads, req.Encrypt, req.SerializedRootKeys, req.Secret, req.Delete) </span><span class="cov0" title="0">{
                 http.Error(w, "Input Validation Failure", http.StatusInternalServerError)
                 return
         }</span>
@@ -6416,7 +6429,7 @@ func HandleCommandSecrets(w http.ResponseWriter, r *http.Request, req *SecretReq
                         Encrypt:            req.Encrypt,
                         DeleteSecret:       req.Delete,
                         AppendSecret:       req.Append,
-                        SerializedRootKeys: req.InputKeys,
+                        SerializedRootKeys: req.SerializedRootKeys,
                         NotBefore:          req.NotBefore,
                         Expires:            req.Expires,
                 })
