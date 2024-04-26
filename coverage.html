@@ -4713,96 +4713,87 @@ package initialization
 import (
         "context"
         "github.com/pkg/errors"
+        "github.com/spiffe/go-spiffe/v2/workloadapi"
         "time"
 
         "github.com/vmware-tanzu/secrets-manager/app/sentinel/internal/safe"
         "github.com/vmware-tanzu/secrets-manager/core/backoff"
-        "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
         "github.com/vmware-tanzu/secrets-manager/core/spiffe"
 )
 
 func ensureApiConnectivity(ctx context.Context, cid *string) <span class="cov0" title="0">{
-        terminateAsap := env.TerminateSentinelOnInitCommandConnectivityFailure()
-
         log.TraceLn(cid, "Before checking api connectivity")
 
-        for </span><span class="cov0" title="0">{
-                s := backoffStrategy()
+        s := backoffStrategy()
+        err := backoff.Retry("RunInitCommands:CheckConnectivity", func() error </span><span class="cov0" title="0">{
+                log.TraceLn(cid, "RunInitCommands:CheckConnectivity: checking connectivity to safe")
 
-                err := backoff.Retry("RunInitCommands:CheckConnectivity", func() error </span><span class="cov0" title="0">{
-                        log.TraceLn(cid, "RunInitCommands:CheckConnectivity: checking connectivity to safe")
+                src, acquired := spiffe.AcquireSourceForSentinel(ctx)
+                if !acquired </span><span class="cov0" title="0">{
+                        log.TraceLn(cid, "RunInitCommands:CheckConnectivity: failed to acquire source.")
 
-                        src, acquired := spiffe.AcquireSourceForSentinel(ctx)
-                        if !acquired </span><span class="cov0" title="0">{
-                                log.TraceLn(cid, "RunInitCommands:CheckConnectivity: failed to acquire source.")
-                                if terminateAsap </span><span class="cov0" title="0">{
-                                        panic("RunInitCommands:CheckConnectivity: failed to acquire source")</span>
-                                }
+                        return errors.New("RunInitCommands:CheckConnectivity: failed to acquire source")
+                }</span>
 
-                                <span class="cov0" title="0">return errors.New("RunInitCommands:CheckConnectivity: failed to acquire source")</span>
-                        }
+                <span class="cov0" title="0">log.TraceLn(cid, "RunInitCommands:CheckConnectivity: acquired source successfully")
 
-                        <span class="cov0" title="0">log.TraceLn(cid, "RunInitCommands:CheckConnectivity: acquired source successfully")
+                if err := safe.Check(ctx, src); err != nil </span><span class="cov0" title="0">{
+                        log.TraceLn(cid, "RunInitCommands:CheckConnectivity: failed to verify connection to safe:", err.Error())
 
-                        if err := safe.Check(ctx, src); err != nil </span><span class="cov0" title="0">{
-                                log.TraceLn(cid, "RunInitCommands:CheckConnectivity: failed to verify connection to safe:", err.Error())
-                                if terminateAsap </span><span class="cov0" title="0">{
-                                        panic("RunInitCommands:CheckConnectivity: failed to verify connection to safe")</span>
-                                }
+                        return errors.Wrap(err, "RunInitCommands:CheckConnectivity: cannot establish connection to safe 001")
+                }</span>
 
-                                <span class="cov0" title="0">return errors.Wrap(err, "RunInitCommands:CheckConnectivity: cannot establish connection to safe 001")</span>
-                        }
+                <span class="cov0" title="0">log.TraceLn(cid, "RunInitCommands:CheckConnectivity: success")
+                return nil</span>
+        }, s)
 
-                        <span class="cov0" title="0">log.TraceLn(cid, "RunInitCommands:CheckConnectivity: success")
-                        return nil</span>
-                }, s)
+        <span class="cov0" title="0">if err == nil </span><span class="cov0" title="0">{
+                log.TraceLn(cid, "exiting backoffs")
+                return
+        }</span>
 
-                <span class="cov0" title="0">if err == nil </span><span class="cov0" title="0">{
-                        log.TraceLn(cid, "exiting backoffs")
-                        break</span>
-                }
-        }
+        // I shouldn't be here.
+        <span class="cov0" title="0">panic("RunInitCommands:CheckConnectivity: failed to verify connection to safe")</span>
 }
 
-func ensureSourceAcquisition(ctx context.Context, cid *string) <span class="cov0" title="0">{
+func ensureSourceAcquisition(ctx context.Context, cid *string) *workloadapi.X509Source <span class="cov0" title="0">{
         // If `true`, instead of retrying with a backoff, kill the pod, and let the
         // deployment controller restart it to initiate a new retry.
-        terminateAsap := env.TerminateSentinelOnInitCommandConnectivityFailure()
 
-        waitInterval := env.InitCommandRunnerWaitIntervalForSentinel()
-        time.Sleep(waitInterval)
+        log.TraceLn(cid, "RunInitCommands: acquiring source 001")
 
-        for </span><span class="cov0" title="0">{
-                log.TraceLn(cid, "RunInitCommands: acquiring source 001")
-
-                s := backoff.Strategy{
-                        MaxRetries:  20,
-                        Delay:       1000,
-                        Exponential: true,
-                        MaxDuration: 30 * time.Second,
-                }
-
-                err := backoff.Retry("RunInitCommands:AcquireSource", func() error </span><span class="cov0" title="0">{
-                        log.TraceLn(cid, "RunInitCommands:AcquireSource: acquireSourceForSentinel: 000")
-                        _, acquired := spiffe.AcquireSourceForSentinel(ctx)
-                        if !acquired </span><span class="cov0" title="0">{
-                                log.TraceLn(cid, "RunInitCommands:AcquireSource: failed to acquire source.")
-                                if terminateAsap </span><span class="cov0" title="0">{
-                                        panic("RunInitCommands:AcquireSource: failed to acquire source")</span>
-                                }
-
-                                <span class="cov0" title="0">return errors.New("RunInitCommands:AcquireSource: failed to acquire source 000")</span>
-                        }
-
-                        <span class="cov0" title="0">return nil</span>
-                }, s)
-
-                <span class="cov0" title="0">if err == nil </span><span class="cov0" title="0">{
-                        log.TraceLn(cid, "RunInitCommands:AcquireSource: got source. breaking.")
-                        break</span>
-                }
+        s := backoff.Strategy{
+                MaxRetries:  20,
+                Delay:       1000,
+                Exponential: true,
+                MaxDuration: 30 * time.Second,
         }
+
+        var src *workloadapi.X509Source
+
+        err := backoff.Retry("RunInitCommands:AcquireSource", func() error </span><span class="cov0" title="0">{
+                log.TraceLn(cid, "RunInitCommands:AcquireSource: acquireSourceForSentinel: 000")
+
+                acq, acquired := spiffe.AcquireSourceForSentinel(ctx)
+                src = acq
+
+                if !acquired </span><span class="cov0" title="0">{
+                        log.TraceLn(cid, "RunInitCommands:AcquireSource: failed to acquire source.")
+
+                        return errors.New("RunInitCommands:AcquireSource: failed to acquire source 000")
+                }</span>
+
+                <span class="cov0" title="0">return nil</span>
+        }, s)
+
+        <span class="cov0" title="0">if err == nil </span><span class="cov0" title="0">{
+                log.TraceLn(cid, "RunInitCommands:AcquireSource: got source. breaking.")
+                return src
+        }</span>
+
+        // I shouldn't be here.
+        <span class="cov0" title="0">panic("RunInitCommands:AcquireSource: failed to acquire source")</span>
 }
 </pre>
 		
@@ -4853,15 +4844,9 @@ func parseCommandsFile(ctx context.Context, cid *string, scanner *bufio.Scanner)
         log.TraceLn(cid, "Before parsing commands 002")
 
         sc := entity.SentinelCommand{}
-        terminateAsap := env.TerminateSentinelOnInitCommandConnectivityFailure()
 
         if scanner == nil </span><span class="cov0" title="0">{
-                if terminateAsap </span><span class="cov0" title="0">{
-                        log.ErrorLn(cid, "RunInitCommands: error scanning commands file")
-                        panic("RunInitCommands: error scanning commands file")</span>
-                }
-
-                <span class="cov0" title="0">return</span>
+                panic("RunInitCommands: error scanning commands file")</span>
         }
 
         <span class="cov0" title="0">log.TraceLn(cid, "beginning scan")
@@ -4905,10 +4890,8 @@ dance:
                                                 "RunInitCommands:ProcessCommandBlock:error:",
                                                 err.Error(),
                                         )
-                                        if terminateAsap </span><span class="cov0" title="0">{
-                                                panic("RunInitCommands:ProcessCommandBlock failed")</span>
-                                        }
-                                }
+                                }</span>
+
                                 <span class="cov0" title="0">return err</span>
                         }, s)
 
@@ -4918,9 +4901,10 @@ dance:
                                         "RunInitCommands: error processing command block: ",
                                         err.Error(),
                                 )
-                                if terminateAsap </span><span class="cov0" title="0">{
-                                        panic("RunInitCommands: error processing command block")</span>
-                                }
+
+                                // If command failed, then the initialization is not totally successful.
+                                // Thus, it is best to crash the container to restart the initialization.
+                                panic("RunInitCommands:ProcessCommandBlock failed")</span>
                         }
 
                         <span class="cov0" title="0">log.TraceLn(cid, "scanner: after delimiter")
@@ -4989,9 +4973,10 @@ dance:
                         "RunInitCommands: Error reading initialization file: ",
                         err.Error(),
                 )
-                if terminateAsap </span><span class="cov0" title="0">{
-                        panic("RunInitCommands: Error reading initialization file")</span>
-                }
+
+                // If command failed, then the initialization is not totally successful.
+                // Thus, it is best to crash the container to restart the initialization.
+                panic("RunInitCommands: Error in scanning the file")</span>
         }
 }
 </pre>
@@ -5013,13 +4998,10 @@ import (
 
         "github.com/vmware-tanzu/secrets-manager/core/backoff"
         entity "github.com/vmware-tanzu/secrets-manager/core/entity/data/v1"
-        "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
 )
 
 func markKeystone(ctx context.Context, cid *string) bool <span class="cov0" title="0">{
-        terminateAsap := env.TerminateSentinelOnInitCommandConnectivityFailure()
-
         s := backoffStrategy()
         err := backoff.Retry("RunInitCommands:MarkKeystone", func() error </span><span class="cov0" title="0">{
                 log.TraceLn(cid, "RunInitCommands:MarkKeystone: retrying with exponential backoff")
@@ -5031,24 +5013,15 @@ func markKeystone(ctx context.Context, cid *string) bool <span class="cov0" titl
                         Secret:      "keystone-init",
                 })
 
-                if err != nil </span><span class="cov0" title="0">{
-                        if terminateAsap </span><span class="cov0" title="0">{
-                                panic("RunInitCommands: error setting keystone secret")</span>
-                        }
-                }
+                return err
+        }</span>, s)
 
-                <span class="cov0" title="0">return err</span>
-        }, s)
+        <span class="cov0" title="0">if err == nil </span><span class="cov0" title="0">{
+                return true
+        }</span>
 
-        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
-                log.ErrorLn(cid, "RunInitCommands: error setting keystone secret: ", err.Error())
-                if terminateAsap </span><span class="cov0" title="0">{
-                        panic("RunInitCommands: error setting keystone secret")</span>
-                }
-                <span class="cov0" title="0">return false</span>
-        }
-
-        <span class="cov0" title="0">return true</span>
+        <span class="cov0" title="0">log.ErrorLn(cid, "RunInitCommands: error setting keystone secret: ", err.Error())
+        panic("RunInitCommands: error setting keystone secret")</span>
 }
 </pre>
 		
@@ -5066,7 +5039,6 @@ package initialization
 
 import (
         "context"
-        "github.com/spiffe/go-spiffe/v2/workloadapi"
         "os"
         "time"
 
@@ -5101,8 +5073,18 @@ import (
 // If the file cannot be opened, the function logs an informational message and
 // returns early. Errors encountered while reading the file or closing it are
 // logged as errors.
-func RunInitCommands(ctx context.Context, source *workloadapi.X509Source) <span class="cov0" title="0">{
+func RunInitCommands(ctx context.Context) <span class="cov0" title="0">{
         cid := ctx.Value("correlationId").(*string)
+
+        waitInterval := env.InitCommandRunnerWaitBeforeExecIntervalForSentinel()
+        time.Sleep(waitInterval)
+
+        // Ensure that we can acquire a source before proceeding.
+        source := ensureSourceAcquisition(ctx, cid)
+
+        // Now, we are sure that we can acquire a source.
+        // Try to do a VSecM Safe API request with the source.
+        ensureApiConnectivity(ctx, cid)
 
         // No need to proceed if initialization has been completed already.
         if initCommandsExecutedAlready(ctx, source) </span><span class="cov0" title="0">{
@@ -5111,12 +5093,6 @@ func RunInitCommands(ctx context.Context, source *workloadapi.X509Source) <span 
         }</span>
 
         <span class="cov0" title="0">log.TraceLn(cid, "RunInitCommands: starting the init flow")
-
-        // Ensure that we can acquire a source before proceeding.
-        ensureSourceAcquisition(ctx, cid)
-        // Now, we are sure that we can acquire a source.
-        // Try to do a VSecM Safe API request with the source.
-        ensureApiConnectivity(ctx, cid)
 
         // Now we know that we can establish a connection to VSecM Safe
         // and execute API requests. So, we can safely run init commands.
@@ -5154,13 +5130,14 @@ func RunInitCommands(ctx context.Context, source *workloadapi.X509Source) <span 
         if !success </span><span class="cov0" title="0">{
                 log.TraceLn(cid, "RunInitCommands: failed to mark keystone. exiting")
 
-                // If we cannot set the keystone secret, we should not proceed.
-                return
-        }</span>
+                // If we cannot set the keystone secret, better to retry everything.
+                panic("RunInitCommands: failed to set keystone secret")</span>
+                <span class="cov0" title="0">return</span>
+        }
 
         // Wait before notifying Keystone. This way, if there are things that
         // take time to reconcile, they have a chance to do so.
-        <span class="cov0" title="0">waitInterval := env.InitCommandRunnerWaitIntervalBeforeInitComplete()
+        <span class="cov0" title="0">waitInterval = env.InitCommandRunnerWaitIntervalBeforeInitComplete()
         time.Sleep(waitInterval)
 
         // Everything is set up.
@@ -5193,26 +5170,26 @@ func initCommandsExecutedAlready(ctx context.Context, src *workloadapi.X509Sourc
 
         log.TraceLn(cid, "check:initCommandsExecutedAlready")
 
-        s := backoffStrategy()
         initialized := false
-        for </span><span class="cov0" title="0">{
-                err := backoff.Retry("RunInitCommands:CheckConnectivity", func() error </span><span class="cov0" title="0">{
-                        i, err := safe.CheckInitialization(ctx, src)
-                        if err != nil </span><span class="cov0" title="0">{
-                                return err
-                        }</span>
-                        <span class="cov0" title="0">initialized = i
-                        return nil</span>
-                }, s)
 
-                <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
-                        log.ErrorLn(cid, "check:backoff:error", err.Error())
-                        continue</span>
-                }
+        s := backoffStrategy()
+        err := backoff.Retry("RunInitCommands:CheckConnectivity", func() error </span><span class="cov0" title="0">{
+                i, err := safe.CheckInitialization(ctx, src)
+                if err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
 
-                <span class="cov0" title="0">log.TraceLn(cid, "check:return initialized:", initialized)
-                return initialized</span>
-        }
+                <span class="cov0" title="0">initialized = i
+
+                return nil</span>
+        }, s)
+
+        <span class="cov0" title="0">if err == nil </span><span class="cov0" title="0">{
+                return initialized
+        }</span>
+
+        // I shouldn't be here.
+        <span class="cov0" title="0">panic("RunInitCommands:initCommandsExecutedAlready: failed to check command initialization")</span>
 }
 </pre>
 		
@@ -5230,27 +5207,14 @@ package main
 
 import (
         "context"
-        "github.com/pkg/errors"
-        "github.com/spiffe/go-spiffe/v2/workloadapi"
         "github.com/vmware-tanzu/secrets-manager/app/sentinel/background/initialization"
         "github.com/vmware-tanzu/secrets-manager/app/sentinel/rest"
-        "github.com/vmware-tanzu/secrets-manager/core/backoff"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         "github.com/vmware-tanzu/secrets-manager/core/log/rpc"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
         "github.com/vmware-tanzu/secrets-manager/core/probe"
-        "github.com/vmware-tanzu/secrets-manager/core/spiffe"
         "github.com/vmware-tanzu/secrets-manager/core/system"
 )
-
-func backoffStrategy() backoff.Strategy <span class="cov0" title="0">{
-        return backoff.Strategy{
-                MaxRetries:  env.BackoffMaxRetries(),
-                Delay:       env.BackoffDelay(),
-                Exponential: env.BackoffMode() != "linear",
-                MaxDuration: env.BackoffMaxDuration(),
-        }
-}</span>
 
 func main() <span class="cov0" title="0">{
         id := "VSECMSENTINEL"
@@ -5267,45 +5231,14 @@ func main() <span class="cov0" title="0">{
 
         ctx := context.WithValue(context.Background(), "correlationId", &amp;id)
 
-        str := backoffStrategy()
-        var src *workloadapi.X509Source = nil
-        for </span><span class="cov0" title="0">{
-                log.TraceLn(&amp;id, "Trying to fetch source...")
-
-                err := backoff.Retry("background:fetchSource", func() error </span><span class="cov0" title="0">{
-                        log.TraceLn(&amp;id, "Before acquiring source for sentinel")
-
-                        s, proceed := spiffe.AcquireSourceForSentinel(ctx)
-
-                        if !proceed </span><span class="cov0" title="0">{
-                                log.TraceLn(&amp;id, "will retry")
-                                return errors.New("failed to acquire source")
-                        }</span>
-
-                        <span class="cov0" title="0">log.TraceLn(&amp;id, "acquired source!")
-                        src = s
-                        return nil</span>
-                }, str)
-
-                <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
-                        log.TraceLn(&amp;id, "continue")
-                        continue</span>
-                }
-
-                <span class="cov0" title="0">if src != nil </span><span class="cov0" title="0">{
-                        log.TraceLn(&amp;id, "break")
-                        break</span>
-                }
-        }
-
-        <span class="cov0" title="0">log.TraceLn(&amp;id, "before RunInitCommands")
+        log.TraceLn(&amp;id, "before RunInitCommands")
 
         // Execute the initialization commands (if any)
         // This overloads the functionality of this process.
         // If we end up adding more functionality to this process,
         // we should refactor this and create a new process for the
         // new functionality.
-        initialization.RunInitCommands(ctx, src)
+        initialization.RunInitCommands(ctx)
 
         log.InfoLn(&amp;id, "Initialization commands executed successfully")
 
@@ -10949,7 +10882,7 @@ func InitCommandPathForSentinel() string <span class="cov0" title="0">{
         <span class="cov0" title="0">return p</span>
 }
 
-func InitCommandRunnerWaitIntervalForSentinel() time.Duration <span class="cov0" title="0">{
+func InitCommandRunnerWaitBeforeExecIntervalForSentinel() time.Duration <span class="cov0" title="0">{
         p := os.Getenv("VSECM_SENTINEL_INIT_COMMAND_WAIT_BEFORE_EXEC")
         if p == "" </span><span class="cov0" title="0">{
                 p = "0"
@@ -10971,14 +10904,6 @@ func InitCommandRunnerWaitIntervalBeforeInitComplete() time.Duration <span class
                 return 0 * time.Millisecond
         }</span>
         <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
-}
-
-func TerminateSentinelOnInitCommandConnectivityFailure() bool <span class="cov0" title="0">{
-        p := os.Getenv("VSECM_SENTINEL_TERMINATE_ON_INIT_COMMAND_CONNECTIVITY_FAILURE")
-        if p == "" </span><span class="cov0" title="0">{
-                return false
-        }</span>
-        <span class="cov0" title="0">return p == "true"</span>
 }
 
 // OIDCProviderBaseUrlForSentinel returns the prefix to be used for the names of secrets that
