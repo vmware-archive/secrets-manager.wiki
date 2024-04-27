@@ -10715,11 +10715,12 @@ func ManualRootKeyUpdatesK8sSecret() bool <span class="cov8" title="1">{
 
 // DataPathForSafe returns the path to the safe data directory.
 // The path is determined by the VSECM_SAFE_DATA_PATH environment variable.
-// If the environment variable is not set, the default path "/data" is returned.
+// If the environment variable is not set, the default path "/var/local/vsecm/data"
+// is returned.
 func DataPathForSafe() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SAFE_DATA_PATH")
         if p == "" </span><span class="cov8" title="1">{
-                p = "/data"
+                p = "/var/local/vsecm/data"
         }</span>
         <span class="cov8" title="1">return p</span>
 }
