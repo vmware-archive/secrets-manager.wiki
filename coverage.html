@@ -2456,12 +2456,6 @@ func doList(cid string, w http.ResponseWriter, r *http.Request,
                         Algorithm: algo,
                 }
 
-                //sfrToLog := reqres.SecretEncryptedListResponse{
-                //        // hide secrets from the log
-                //        Secrets:   nil,
-                //        Algorithm: algo,
-                //}
-
                 j.Event = event.Ok
                 journal.Log(j)
 
@@ -5217,8 +5211,8 @@ func IsAuthorizedJWT(cid string, r *http.Request) bool <span class="cov0" title=
         }</span>
         <span class="cov0" title="0">defer func(Body io.ReadCloser) </span><span class="cov0" title="0">{
                 err := Body.Close()
-                if err != nil </span>{<span class="cov0" title="0">
-
+                if err != nil </span><span class="cov0" title="0">{
+                        log.ErrorLn(&amp;cid, "Error closing response body:", err)
                 }</span>
         }(resp.Body)
 
@@ -6188,15 +6182,6 @@ import (
         "github.com/vmware-tanzu/secrets-manager/core/spiffe"
 )
 
-//func backoffStrategy() backoff.Strategy {
-//        return backoff.Strategy{
-//                MaxRetries:  20,
-//                Delay:       1000,
-//                Exponential: true,
-//                MaxDuration: 30 * time.Second,
-//        }
-//}
-
 var seed = time.Now().UnixNano()
 
 func Post(parentContext context.Context,
@@ -6364,10 +6349,6 @@ func newRootKeyUpdateRequest(ageSecretKey, agePublicKey, aesCipherKey string,
                 AesCipherKey: aesCipherKey,
         }
 }</span>
-
-//func newInitCompletedRequest() reqres.SentinelInitCompleteRequest {
-//        return reqres.SentinelInitCompleteRequest{}
-//}
 
 func newSecretUpsertRequest(workloadIds []string, secret string,
         namespaces []string, template string, format string,
