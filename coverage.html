@@ -273,13 +273,13 @@
 				
 				<option value="file108">github.com/vmware-tanzu/secrets-manager/core/entity/v1/data/secret_stored.go (91.2%)</option>
 				
-				<option value="file109">github.com/vmware-tanzu/secrets-manager/core/env/backoff.go (0.0%)</option>
+				<option value="file109">github.com/vmware-tanzu/secrets-manager/core/env/backoff.go (100.0%)</option>
 				
 				<option value="file110">github.com/vmware-tanzu/secrets-manager/core/env/endpoint.go (100.0%)</option>
 				
 				<option value="file111">github.com/vmware-tanzu/secrets-manager/core/env/init.go (50.0%)</option>
 				
-				<option value="file112">github.com/vmware-tanzu/secrets-manager/core/env/keygen.go (0.0%)</option>
+				<option value="file112">github.com/vmware-tanzu/secrets-manager/core/env/keygen.go (100.0%)</option>
 				
 				<option value="file113">github.com/vmware-tanzu/secrets-manager/core/env/logging.go (64.3%)</option>
 				
@@ -291,9 +291,9 @@
 				
 				<option value="file117">github.com/vmware-tanzu/secrets-manager/core/env/safe.go (100.0%)</option>
 				
-				<option value="file118">github.com/vmware-tanzu/secrets-manager/core/env/secret.go (0.0%)</option>
+				<option value="file118">github.com/vmware-tanzu/secrets-manager/core/env/secret.go (100.0%)</option>
 				
-				<option value="file119">github.com/vmware-tanzu/secrets-manager/core/env/sentinel.go (0.0%)</option>
+				<option value="file119">github.com/vmware-tanzu/secrets-manager/core/env/sentinel.go (100.0%)</option>
 				
 				<option value="file120">github.com/vmware-tanzu/secrets-manager/core/env/sidecar.go (100.0%)</option>
 				
@@ -10503,17 +10503,17 @@ import (
 //
 // Returns:
 // int64 - the maximum number of retries.
-func BackoffMaxRetries() int64 <span class="cov0" title="0">{
+func BackoffMaxRetries() int64 <span class="cov8" title="1">{
         p := os.Getenv("VSECM_BACKOFF_MAX_RETRIES")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 p = "10"
         }</span>
-        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov8" title="1">{
                 return 10
         }</span>
 
-        <span class="cov0" title="0">return i</span>
+        <span class="cov8" title="1">return i</span>
 }
 
 // BackoffDelay reads the "VSECM_BACKOFF_DELAY" environment variable, parses its
@@ -10526,17 +10526,17 @@ func BackoffMaxRetries() int64 <span class="cov0" title="0">{
 //
 // Returns:
 // time.Duration - the initial backoff delay duration.
-func BackoffDelay() time.Duration <span class="cov0" title="0">{
+func BackoffDelay() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_BACKOFF_DELAY")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 p = "1000"
         }</span>
-        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov8" title="1">{
                 return 1000 * time.Millisecond
         }</span>
 
-        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
+        <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 
 // BackoffMode reads the "VSECM_BACKOFF_MODE" environment variable and determines
@@ -10549,19 +10549,19 @@ func BackoffDelay() time.Duration <span class="cov0" title="0">{
 //
 // Returns:
 // string - the backoff mode, either "exponential" or "linear".
-func BackoffMode() string <span class="cov0" title="0">{
+func BackoffMode() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_BACKOFF_MODE")
         p = strings.TrimSpace(p)
 
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return "exponential"
         }</span>
 
-        <span class="cov0" title="0">if p != "exponential" </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if p != "exponential" </span><span class="cov8" title="1">{
                 return "linear"
         }</span>
 
-        <span class="cov0" title="0">return "exponential"</span>
+        <span class="cov8" title="1">return "exponential"</span>
 }
 
 // BackoffMaxDuration reads the "VSECM_BACKOFF_MAX_DURATION" environment variable,
@@ -10574,17 +10574,17 @@ func BackoffMode() string <span class="cov0" title="0">{
 //
 // Returns:
 // time.Duration - the maximum backoff duration.
-func BackoffMaxDuration() time.Duration <span class="cov0" title="0">{
+func BackoffMaxDuration() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_BACKOFF_MAX_DURATION")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 p = "30000"
         }</span>
-        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov8" title="1">{
                 return 30000 * time.Millisecond
         }</span>
 
-        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
+        <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 </pre>
 		
@@ -10690,12 +10690,12 @@ import (
 // Returns:
 //
 //        string: The path to the root key.
-func RootKeyPathForKeyGen() string <span class="cov0" title="0">{
+func RootKeyPathForKeyGen() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_KEYGEN_ROOT_KEY_PATH")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return "/opt/vsecm/keys.txt"
         }</span>
-        <span class="cov0" title="0">return p</span>
+        <span class="cov8" title="1">return p</span>
 }
 
 // ExportedSecretPathForKeyGen returns the path where the exported secrets are
@@ -10708,12 +10708,12 @@ func RootKeyPathForKeyGen() string <span class="cov0" title="0">{
 // Returns:
 //
 //        string: The path to the exported secrets.
-func ExportedSecretPathForKeyGen() string <span class="cov0" title="0">{
+func ExportedSecretPathForKeyGen() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_KEYGEN_EXPORTED_SECRET_PATH")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return "/opt/vsecm/secrets.json"
         }</span>
-        <span class="cov0" title="0">return p</span>
+        <span class="cov8" title="1">return p</span>
 }
 
 // KeyGenDecrypt determines if VSecM Keygen should decrypt the secrets json
@@ -10730,7 +10730,7 @@ func ExportedSecretPathForKeyGen() string <span class="cov0" title="0">{
 // Returns:
 //
 //        bool: True if decryption should proceed, false otherwise.
-func KeyGenDecrypt() bool <span class="cov0" title="0">{
+func KeyGenDecrypt() bool <span class="cov8" title="1">{
         p := os.Getenv("VSECM_KEYGEN_DECRYPT")
         return p == "true"
 }</span>
@@ -11262,12 +11262,12 @@ import (
 // It retrieves this prefix from the environment variable
 // "VSECM_SENTINEL_SECRET_GENERATION_PREFIX".
 // If the environment variable is not set or is empty, it defaults to "gen:".
-func SecretGenerationPrefix() string <span class="cov0" title="0">{
+func SecretGenerationPrefix() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SENTINEL_SECRET_GENERATION_PREFIX")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return "gen:"
         }</span>
-        <span class="cov0" title="0">return p</span>
+        <span class="cov8" title="1">return p</span>
 }
 
 // StoreWorkloadAsK8sSecretPrefix retrieves the prefix for storing workload data
@@ -11286,12 +11286,12 @@ func SecretGenerationPrefix() string <span class="cov0" title="0">{
 // Returns:
 //   - A string representing the prefix for Kubernetes secrets.
 //     The default value is "k8s:" if the environment variable is not set or empty.
-func StoreWorkloadAsK8sSecretPrefix() string <span class="cov0" title="0">{
+func StoreWorkloadAsK8sSecretPrefix() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SAFE_STORE_WORKLOAD_SECRET_AS_K8S_SECRET_PREFIX")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return "k8s:"
         }</span>
-        <span class="cov0" title="0">return p</span>
+        <span class="cov8" title="1">return p</span>
 }
 </pre>
 		
@@ -11323,12 +11323,12 @@ import (
 // Returns:
 //
 //        string: The path to the Sentinel initialization commands file.
-func InitCommandPathForSentinel() string <span class="cov0" title="0">{
+func InitCommandPathForSentinel() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SENTINEL_INIT_COMMAND_PATH")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 p = "/opt/vsecm-sentinel/init/data"
         }</span>
-        <span class="cov0" title="0">return p</span>
+        <span class="cov8" title="1">return p</span>
 }
 
 // InitCommandRunnerWaitBeforeExecIntervalForSentinel retrieves the interval
@@ -11342,16 +11342,16 @@ func InitCommandPathForSentinel() string <span class="cov0" title="0">{
 // Returns:
 //
 //        time.Duration: The wait interval in milliseconds before executing an init command.
-func InitCommandRunnerWaitBeforeExecIntervalForSentinel() time.Duration <span class="cov0" title="0">{
+func InitCommandRunnerWaitBeforeExecIntervalForSentinel() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SENTINEL_INIT_COMMAND_WAIT_BEFORE_EXEC")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 p = "0"
         }</span>
-        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov8" title="1">{
                 return 0 * time.Millisecond
         }</span>
-        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
+        <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 
 // InitCommandRunnerWaitIntervalBeforeInitComplete retrieves the interval
@@ -11366,34 +11366,34 @@ func InitCommandRunnerWaitBeforeExecIntervalForSentinel() time.Duration <span cl
 //
 //        time.Duration: The wait interval in milliseconds after initialization is
 //        complete.
-func InitCommandRunnerWaitIntervalBeforeInitComplete() time.Duration <span class="cov0" title="0">{
+func InitCommandRunnerWaitIntervalBeforeInitComplete() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SENTINEL_INIT_COMMAND_WAIT_AFTER_INIT_COMPLETE")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 p = "0"
         }</span>
-        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov8" title="1">{
                 return 0 * time.Millisecond
         }</span>
-        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
+        <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 
 // OIDCProviderBaseUrlForSentinel returns the url to be used for the
 // OIDC provider base URL for VSecM        Sentinel. This url is used when
 // VSECM_SENTINEL_ENABLE_OIDC_RESOURCE_SERVER is set to "true".
-func OIDCProviderBaseUrlForSentinel() string <span class="cov0" title="0">{
+func OIDCProviderBaseUrlForSentinel() string <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SENTINEL_OIDC_PROVIDER_BASE_URL")
         return p
 }</span>
 
 // SentinelEnableOIDCResourceServer is a flag that enables the OIDC resource
 // server functionality in VSecM Sentinel.
-func SentinelEnableOIDCResourceServer() bool <span class="cov0" title="0">{
+func SentinelEnableOIDCResourceServer() bool <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SENTINEL_ENABLE_OIDC_RESOURCE_SERVER")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return false
         }</span>
-        <span class="cov0" title="0">return p == "true"</span>
+        <span class="cov8" title="1">return p == "true"</span>
 }
 </pre>
 		
