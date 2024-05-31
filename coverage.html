@@ -261,7 +261,7 @@
 				
 				<option value="file102">github.com/vmware-tanzu/secrets-manager/core/crypto/encrypt.go (0.0%)</option>
 				
-				<option value="file103">github.com/vmware-tanzu/secrets-manager/core/crypto/key.go (0.0%)</option>
+				<option value="file103">github.com/vmware-tanzu/secrets-manager/core/crypto/key.go (58.3%)</option>
 				
 				<option value="file104">github.com/vmware-tanzu/secrets-manager/core/crypto/parser.go (87.5%)</option>
 				
@@ -277,11 +277,11 @@
 				
 				<option value="file110">github.com/vmware-tanzu/secrets-manager/core/env/endpoint.go (100.0%)</option>
 				
-				<option value="file111">github.com/vmware-tanzu/secrets-manager/core/env/init.go (50.0%)</option>
+				<option value="file111">github.com/vmware-tanzu/secrets-manager/core/env/init.go (100.0%)</option>
 				
 				<option value="file112">github.com/vmware-tanzu/secrets-manager/core/env/keygen.go (100.0%)</option>
 				
-				<option value="file113">github.com/vmware-tanzu/secrets-manager/core/env/logging.go (64.3%)</option>
+				<option value="file113">github.com/vmware-tanzu/secrets-manager/core/env/logging.go (100.0%)</option>
 				
 				<option value="file114">github.com/vmware-tanzu/secrets-manager/core/env/namespace.go (50.0%)</option>
 				
@@ -301,9 +301,9 @@
 				
 				<option value="file122">github.com/vmware-tanzu/secrets-manager/core/env/spiffeid.go (100.0%)</option>
 				
-				<option value="file123">github.com/vmware-tanzu/secrets-manager/core/env/store.go (0.0%)</option>
+				<option value="file123">github.com/vmware-tanzu/secrets-manager/core/env/store.go (100.0%)</option>
 				
-				<option value="file124">github.com/vmware-tanzu/secrets-manager/core/env/sync.go (0.0%)</option>
+				<option value="file124">github.com/vmware-tanzu/secrets-manager/core/env/sync.go (100.0%)</option>
 				
 				<option value="file125">github.com/vmware-tanzu/secrets-manager/core/env/tls.go (100.0%)</option>
 				
@@ -325,15 +325,15 @@
 				
 				<option value="file134">github.com/vmware-tanzu/secrets-manager/core/log/std/augment.go (0.0%)</option>
 				
-				<option value="file135">github.com/vmware-tanzu/secrets-manager/core/log/std/collection.go (0.0%)</option>
+				<option value="file135">github.com/vmware-tanzu/secrets-manager/core/log/std/collection.go (100.0%)</option>
 				
 				<option value="file136">github.com/vmware-tanzu/secrets-manager/core/log/std/envinfo.go (0.0%)</option>
 				
 				<option value="file137">github.com/vmware-tanzu/secrets-manager/core/log/std/log.go (0.0%)</option>
 				
-				<option value="file138">github.com/vmware-tanzu/secrets-manager/core/log/std/print.go (0.0%)</option>
+				<option value="file138">github.com/vmware-tanzu/secrets-manager/core/log/std/print.go (52.0%)</option>
 				
-				<option value="file139">github.com/vmware-tanzu/secrets-manager/core/log/std/strings.go (0.0%)</option>
+				<option value="file139">github.com/vmware-tanzu/secrets-manager/core/log/std/strings.go (100.0%)</option>
 				
 				<option value="file140">github.com/vmware-tanzu/secrets-manager/core/probe/privates.go (50.0%)</option>
 				
@@ -9701,7 +9701,7 @@ var RootKeyLock sync.RWMutex
 // a mounted backing store.
 // 2. When an operator sets a new root key through VSecM Sentinel or other
 // similar means.
-func SetRootKeyInMemory(k string) <span class="cov0" title="0">{
+func SetRootKeyInMemory(k string) <span class="cov8" title="1">{
         RootKeyLock.Lock()
         defer RootKeyLock.Unlock()
 
@@ -9709,7 +9709,7 @@ func SetRootKeyInMemory(k string) <span class="cov0" title="0">{
 }</span>
 
 // RootKeySetInMemory returns true if the root key has been set.
-func RootKeySetInMemory() bool <span class="cov0" title="0">{
+func RootKeySetInMemory() bool <span class="cov8" title="1">{
         RootKeyLock.RLock()
         defer RootKeyLock.RUnlock()
 
@@ -9728,26 +9728,26 @@ type RootKeyCollection struct {
 // Returns:
 //   - A single string containing the private key, public key, and AES seed,
 //     each separated by a newline.
-func (rkt RootKeyCollection) Combine() string <span class="cov0" title="0">{
+func (rkt RootKeyCollection) Combine() string <span class="cov8" title="1">{
         return rkt.PrivateKey + "\n" + rkt.PublicKey + "\n" + rkt.AesSeed
 }</span>
 
 // RktFromMemory creates a new Rkt struct from the RootKey stored in memory.
-func RootKeyCollectionFromMemory() RootKeyCollection <span class="cov0" title="0">{
+func RootKeyCollectionFromMemory() RootKeyCollection <span class="cov8" title="1">{
         RootKeyLock.RLock()
         defer RootKeyLock.RUnlock()
 
-        if RootKey == "" </span><span class="cov0" title="0">{
+        if RootKey == "" </span><span class="cov8" title="1">{
                 return RootKeyCollection{}
         }</span>
 
-        <span class="cov0" title="0">parts := strings.Split(RootKey, "\n")
+        <span class="cov8" title="1">parts := strings.Split(RootKey, "\n")
 
         if len(parts) != 3 </span><span class="cov0" title="0">{
                 return RootKeyCollection{}
         }</span>
 
-        <span class="cov0" title="0">return RootKeyCollection{
+        <span class="cov8" title="1">return RootKeyCollection{
                 PrivateKey: parts[0],
                 PublicKey:  parts[1],
                 AesSeed:    parts[2],
@@ -10662,16 +10662,16 @@ func PollIntervalForInitContainer() time.Duration <span class="cov8" title="1">{
 // Returns:
 //
 //        time.Duration: The wait time before exit, in milliseconds.
-func WaitBeforeExitForInitContainer() time.Duration <span class="cov0" title="0">{
+func WaitBeforeExitForInitContainer() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_INIT_CONTAINER_WAIT_BEFORE_EXIT")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 p = "0"
         }</span>
-        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov8" title="1">{
                 return 0 * time.Millisecond
         }</span>
-        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
+        <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 </pre>
 		
@@ -10790,13 +10790,13 @@ func LogLevel() int <span class="cov8" title="1">{
 //
 // Returns:
 // bool - true if logging of secret fingerprints is enabled, false otherwise.
-func LogSecretFingerprints() bool <span class="cov0" title="0">{
+func LogSecretFingerprints() bool <span class="cov8" title="1">{
         p := os.Getenv("VSECM_LOG_SECRET_FINGERPRINTS")
         p = strings.ToLower(strings.TrimSpace(p))
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return false
         }</span>
-        <span class="cov0" title="0">return p == "true"</span>
+        <span class="cov8" title="1">return p == "true"</span>
 }
 </pre>
 		
@@ -11534,16 +11534,16 @@ import (
 // Usage:
 //
 //        storeType := config.RootKeyStoreTypeForSafe()
-func RootKeyStoreTypeForSafe() data.BackingStore <span class="cov0" title="0">{
+func RootKeyStoreTypeForSafe() data.BackingStore <span class="cov8" title="1">{
         s := os.Getenv("VSECM_SAFE_ROOT_KEY_STORE")
-        if s == "" </span><span class="cov0" title="0">{
+        if s == "" </span><span class="cov8" title="1">{
                 return data.Kubernetes
         }</span>
 
-        <span class="cov0" title="0">if s != string(data.Kubernetes) </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if s != string(data.Kubernetes) </span><span class="cov8" title="1">{
                 panic("Only Kubernetes is supported as a root key store")</span>
         }
-        <span class="cov0" title="0">return data.Kubernetes</span>
+        <span class="cov8" title="1">return data.Kubernetes</span>
 }
 
 // BackingStoreForSafe determines the backing store type for the VSecM Safe.
@@ -11559,16 +11559,16 @@ func RootKeyStoreTypeForSafe() data.BackingStore <span class="cov0" title="0">{
 // Usage:
 //
 //        backingStore := config.BackingStoreForSafe()
-func BackingStoreForSafe() data.BackingStore <span class="cov0" title="0">{
+func BackingStoreForSafe() data.BackingStore <span class="cov8" title="1">{
         s := os.Getenv("VSECM_SAFE_BACKING_STORE")
-        if s == "" </span><span class="cov0" title="0">{
+        if s == "" </span><span class="cov8" title="1">{
                 return data.File
         }</span>
 
-        <span class="cov0" title="0">if s != string(data.File) </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if s != string(data.File) </span><span class="cov8" title="1">{
                 panic("Only File is supported as a backing store")</span>
         }
-        <span class="cov0" title="0">return data.File</span>
+        <span class="cov8" title="1">return data.File</span>
 }
 </pre>
 		
@@ -11601,18 +11601,18 @@ const infiniteDuration = time.Duration(math.MaxInt64)
 // Returns:
 //   - A time.Duration representing the interval at which root keys should be synchronized.
 //   - Returns an infinite duration if the interval is set to "never" or if there is an error in parsing the interval.
-func RootKeySyncIntervalForSafe() time.Duration <span class="cov0" title="0">{
+func RootKeySyncIntervalForSafe() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SAFE_SYNC_ROOT_KEY_INTERVAL")
-        if p == "" || p == "never" </span><span class="cov0" title="0">{
+        if p == "" || p == "never" </span><span class="cov8" title="1">{
                 return infiniteDuration
         }</span>
 
-        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov8" title="1">{
                 return infiniteDuration
         }</span>
 
-        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
+        <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 
 // SecretSyncIntervalForSafe retrieves the synchronization interval for secrets from an environment variable.
@@ -11620,18 +11620,18 @@ func RootKeySyncIntervalForSafe() time.Duration <span class="cov0" title="0">{
 //
 // Returns:
 //   - A time.Duration representing the interval at which secrets should be synchronized.
-func SecretSyncIntervalForSafe() time.Duration <span class="cov0" title="0">{
+func SecretSyncIntervalForSafe() time.Duration <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SAFE_SYNC_SECRETS_INTERVAL")
-        if p == "" || p == "never" </span><span class="cov0" title="0">{
+        if p == "" || p == "never" </span><span class="cov8" title="1">{
                 return infiniteDuration
         }</span>
 
-        <span class="cov0" title="0">i, err := strconv.ParseInt(p, 10, 32)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">i, err := strconv.ParseInt(p, 10, 32)
+        if err != nil </span><span class="cov8" title="1">{
                 return infiniteDuration
         }</span>
 
-        <span class="cov0" title="0">return time.Duration(i) * time.Millisecond</span>
+        <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 
 // SyncDeletedSecretsForSafe checks if deleted secrets should be synchronized.
@@ -11640,12 +11640,12 @@ func SecretSyncIntervalForSafe() time.Duration <span class="cov0" title="0">{
 //
 // Returns:
 //   - A bool indicating whether deleted secrets should be synchronized.
-func SyncDeletedSecretsForSafe() bool <span class="cov0" title="0">{
+func SyncDeletedSecretsForSafe() bool <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SAFE_SYNC_DELETED_SECRETS")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return false
         }</span>
-        <span class="cov0" title="0">return strings.ToLower(strings.TrimSpace(p)) == "true"</span>
+        <span class="cov8" title="1">return strings.ToLower(strings.TrimSpace(p)) == "true"</span>
 }
 
 // SyncInterpolatedKubernetesSecretsForSafe checks if interpolated Kubernetes
@@ -11655,12 +11655,12 @@ func SyncDeletedSecretsForSafe() bool <span class="cov0" title="0">{
 // Returns:
 //   - A bool indicating whether interpolated Kubernetes secrets should be
 //     synchronized.
-func SyncInterpolatedKubernetesSecretsForSafe() bool <span class="cov0" title="0">{
+func SyncInterpolatedKubernetesSecretsForSafe() bool <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SAFE_SYNC_INTERPOLATED_K8S_SECRETS")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return false
         }</span>
-        <span class="cov0" title="0">return strings.ToLower(strings.TrimSpace(p)) == "true"</span>
+        <span class="cov8" title="1">return strings.ToLower(strings.TrimSpace(p)) == "true"</span>
 }
 
 // SyncExpiredSecretsSecretsForSafe checks if expired secrets should be
@@ -11669,12 +11669,12 @@ func SyncInterpolatedKubernetesSecretsForSafe() bool <span class="cov0" title="0
 //
 // Returns:
 //   - A bool indicating whether expired secrets should be synchronized.
-func SyncExpiredSecretsSecretsForSafe() bool <span class="cov0" title="0">{
+func SyncExpiredSecretsSecretsForSafe() bool <span class="cov8" title="1">{
         p := os.Getenv("VSECM_SAFE_SYNC_EXPIRED_SECRETS")
-        if p == "" </span><span class="cov0" title="0">{
+        if p == "" </span><span class="cov8" title="1">{
                 return false
         }</span>
-        <span class="cov0" title="0">return strings.ToLower(strings.TrimSpace(p)) == "true"</span>
+        <span class="cov8" title="1">return strings.ToLower(strings.TrimSpace(p)) == "true"</span>
 }
 </pre>
 		
@@ -12449,24 +12449,24 @@ import (
 )
 
 // sortKeys returns a sorted list of keys from a map.
-func sortKeys(m map[string]string) []string <span class="cov0" title="0">{
+func sortKeys(m map[string]string) []string <span class="cov8" title="1">{
         var keys []string
-        for key := range m </span><span class="cov0" title="0">{
+        for key := range m </span><span class="cov8" title="1">{
                 keys = append(keys, key)
         }</span>
-        <span class="cov0" title="0">sort.Strings(keys)
+        <span class="cov8" title="1">sort.Strings(keys)
         return keys</span>
 }
 
-func envVars() []string <span class="cov0" title="0">{
+func envVars() []string <span class="cov8" title="1">{
         var envVarKeys []string
 
-        for _, v := range os.Environ() </span><span class="cov0" title="0">{
+        for _, v := range os.Environ() </span><span class="cov8" title="1">{
                 splitEnvVars := strings.Split(v, "=")
                 envVarKeys = append(envVarKeys, splitEnvVars[0])
         }</span>
 
-        <span class="cov0" title="0">sort.Strings(envVarKeys)
+        <span class="cov8" title="1">sort.Strings(envVarKeys)
 
         return envVarKeys</span>
 }
@@ -12574,14 +12574,14 @@ import (
 
 // getMaxEnvVarLength finds the maximum length of environment
 // variable names dynamically.
-func maxLen(envVars []string) int <span class="cov0" title="0">{
+func maxLen(envVars []string) int <span class="cov8" title="1">{
         maxLength := 0
-        for _, envVar := range envVars </span><span class="cov0" title="0">{
-                if len(envVar) &gt; maxLength </span><span class="cov0" title="0">{
+        for _, envVar := range envVars </span><span class="cov8" title="1">{
+                if len(envVar) &gt; maxLength </span><span class="cov8" title="1">{
                         maxLength = len(envVar)
                 }</span>
         }
-        <span class="cov0" title="0">return maxLength</span>
+        <span class="cov8" title="1">return maxLength</span>
 }
 
 // printFormattedInfo prints the collected information in a formatted way,
@@ -12605,24 +12605,24 @@ func printFormattedInfo(id *string, info map[string]string) <span class="cov0" t
 // logMessage logs a message with the specified level, correlation ID, and
 // message arguments. It checks the current log level to decide if the message
 // should be logged.
-func logMessage(l level.Level, prefix string, correlationID *string, v ...any) <span class="cov0" title="0">{
+func logMessage(l level.Level, prefix string, correlationID *string, v ...any) <span class="cov8" title="1">{
         if l != level.Audit &amp;&amp; level.Get() &lt; l </span><span class="cov0" title="0">{
                 return
         }</span>
 
-        <span class="cov0" title="0">args := make([]any, 0, len(v)+2)
+        <span class="cov8" title="1">args := make([]any, 0, len(v)+2)
         args = append(args, prefix)
-        if correlationID != nil </span><span class="cov0" title="0">{
+        if correlationID != nil </span><span class="cov8" title="1">{
                 args = append(args, *correlationID)
         }</span>
-        <span class="cov0" title="0">args = append(args, v...)
+        <span class="cov8" title="1">args = append(args, v...)
 
         if l == level.Fatal </span><span class="cov0" title="0">{
                 log.Fatalln(args...)
                 return
         }</span>
 
-        <span class="cov0" title="0">log.Println(args...)</span>
+        <span class="cov8" title="1">log.Println(args...)</span>
 }
 </pre>
 		
@@ -12646,7 +12646,7 @@ import (
 
 // toCustomCase formats a string to a custom case, replacing underscores
 // with spaces and capitalizing words.
-func toCustomCase(input string) string <span class="cov0" title="0">{
+func toCustomCase(input string) string <span class="cov8" title="1">{
         caser := cases.Title(language.English)
         return strings.ReplaceAll(caser.String(strings.ToLower(input)), "_", " ")
 }</span>
