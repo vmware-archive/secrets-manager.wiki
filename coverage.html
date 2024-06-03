@@ -265,7 +265,7 @@
 				
 				<option value="file104">github.com/vmware-tanzu/secrets-manager/core/crypto/key.go (58.3%)</option>
 				
-				<option value="file105">github.com/vmware-tanzu/secrets-manager/core/crypto/parser.go (87.5%)</option>
+				<option value="file105">github.com/vmware-tanzu/secrets-manager/core/crypto/parser.go (87.9%)</option>
 				
 				<option value="file106">github.com/vmware-tanzu/secrets-manager/core/crypto/value.go (91.7%)</option>
 				
@@ -9830,7 +9830,8 @@ import (
 const (
         chars      = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
         numbers    = "0123456789"
-        everything = chars + numbers + "~!@#$%^&amp;*()-_+={}[]\\|&lt;,&gt;.?/\"';:`"
+        symbols    = "!@#$%^&amp;*()-_+={}[]|&lt;&gt;,.?/"
+        everything = chars + numbers + symbols
 )
 
 // generatorExprRanges represents a range of characters used in string
@@ -9893,6 +9894,8 @@ func replaceWithGenerated(s *string, expression string, ranges [][]byte,
                         alphabet += everything</span>
                 case `\d`:<span class="cov0" title="0">
                         alphabet += numbers</span>
+                case `\x`:<span class="cov8" title="1">
+                        alphabet += symbols</span>
                 default:<span class="cov8" title="1">
                         if slice, err := everythingSlice(r[0], r[1]); err != nil </span><span class="cov8" title="1">{
                                 return err
@@ -10018,6 +10021,8 @@ import "github.com/pkg/errors"
 //        result, err := Generate(`pass[z-a]{8}`)
 //        log.Printf("result4=%v; err=%v", result, err)
 //        result, _ = Generate(`foo[\d]{8}bar`)
+//        log.Printf("result5=%v", result)
+//        result, _ = Generate(`foo[\symbol]{4}`)
 //        log.Printf("result5=%v", result)
 //
 // Example Output:
