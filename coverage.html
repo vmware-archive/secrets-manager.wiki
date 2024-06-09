@@ -285,7 +285,7 @@
 				
 				<option value="file114">github.com/vmware-tanzu/secrets-manager/core/env/logging.go (100.0%)</option>
 				
-				<option value="file115">github.com/vmware-tanzu/secrets-manager/core/env/namespace.go (50.0%)</option>
+				<option value="file115">github.com/vmware-tanzu/secrets-manager/core/env/namespace.go (100.0%)</option>
 				
 				<option value="file116">github.com/vmware-tanzu/secrets-manager/core/env/poll.go (100.0%)</option>
 				
@@ -10834,6 +10834,7 @@ func NamespaceForVSecMSystem() string <span class="cov8" title="1">{
         <span class="cov8" title="1">return u</span>
 }
 
+// TODO: nobody uses this; remove it from docs and the code.
 // NamespaceForSpire returns the namespace for SPIRE.
 // The namespace is determined by the environment variable
 // "VSECM_NAMESPACE_SPIRE". If the variable is not set or is empty,
@@ -10842,13 +10843,13 @@ func NamespaceForVSecMSystem() string <span class="cov8" title="1">{
 // Returns:
 //
 //        string: The namespace to be used for SPIRE.
-func NamespaceForSpire() string <span class="cov0" title="0">{
-        u := os.Getenv("VSECM_NAMESPACE_SPIRE")
-        if u == "" </span><span class="cov0" title="0">{
-                u = "spire-system"
-        }</span>
-        <span class="cov0" title="0">return u</span>
-}
+//func NamespaceForSpire() string {
+///        u := os.Getenv("VSECM_NAMESPACE_SPIRE")
+//        if u == "" {
+//                u = "spire-system"
+//        }
+//        return u
+//}
 </pre>
 		
 		<pre class="file" id="file116" style="display: none">/*
