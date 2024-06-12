@@ -189,11 +189,11 @@
 				
 				<option value="file66">github.com/vmware-tanzu/secrets-manager/app/sidecar/cmd/main.go (0.0%)</option>
 				
-				<option value="file67">github.com/vmware-tanzu/secrets-manager/ci/poll/api.go (0.0%)</option>
+				<option value="file67">github.com/vmware-tanzu/secrets-manager/ci/poll/api.go (76.5%)</option>
 				
 				<option value="file68">github.com/vmware-tanzu/secrets-manager/ci/poll/env.go (0.0%)</option>
 				
-				<option value="file69">github.com/vmware-tanzu/secrets-manager/ci/poll/lock.go (0.0%)</option>
+				<option value="file69">github.com/vmware-tanzu/secrets-manager/ci/poll/lock.go (66.7%)</option>
 				
 				<option value="file70">github.com/vmware-tanzu/secrets-manager/ci/poll/main.go (0.0%)</option>
 				
@@ -203,7 +203,7 @@
 				
 				<option value="file73">github.com/vmware-tanzu/secrets-manager/ci/poll/process.go (0.0%)</option>
 				
-				<option value="file74">github.com/vmware-tanzu/secrets-manager/ci/poll/state.go (0.0%)</option>
+				<option value="file74">github.com/vmware-tanzu/secrets-manager/ci/poll/state.go (80.0%)</option>
 				
 				<option value="file75">github.com/vmware-tanzu/secrets-manager/ci/test/assert/assert.go (0.0%)</option>
 				
@@ -339,9 +339,9 @@
 				
 				<option value="file141">github.com/vmware-tanzu/secrets-manager/core/probe/privates.go (50.0%)</option>
 				
-				<option value="file142">github.com/vmware-tanzu/secrets-manager/core/probe/probe.go (0.0%)</option>
+				<option value="file142">github.com/vmware-tanzu/secrets-manager/core/probe/probe.go (66.7%)</option>
 				
-				<option value="file143">github.com/vmware-tanzu/secrets-manager/core/spiffe/spiffe.go (0.0%)</option>
+				<option value="file143">github.com/vmware-tanzu/secrets-manager/core/spiffe/spiffe.go (23.1%)</option>
 				
 				<option value="file144">github.com/vmware-tanzu/secrets-manager/core/system/wait.go (0.0%)</option>
 				
@@ -6924,7 +6924,7 @@ import (
         "net/http"
 )
 
-const (
+var (
         githubAPIURL = "https://api.github.com/repos/vmware-tanzu/secrets-manager/git/refs/heads/main"
 )
 
@@ -6934,34 +6934,34 @@ type GitHubResponse struct {
         } `json:"object"`
 }
 
-func getLatestCommitHash() (string, error) <span class="cov0" title="0">{
+func getLatestCommitHash() (string, error) <span class="cov8" title="1">{
         resp, err := http.Get(githubAPIURL)
         if err != nil </span><span class="cov0" title="0">{
                 return "", err
         }</span>
-        <span class="cov0" title="0">defer func(Body io.ReadCloser) </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">defer func(Body io.ReadCloser) </span><span class="cov8" title="1">{
                 err := Body.Close()
                 if err != nil </span><span class="cov0" title="0">{
                         log.Printf("Error closing response body: %s", err)
                 }</span>
         }(resp.Body)
 
-        <span class="cov0" title="0">body, err := io.ReadAll(resp.Body)
+        <span class="cov8" title="1">body, err := io.ReadAll(resp.Body)
         if err != nil </span><span class="cov0" title="0">{
                 return "", err
         }</span>
 
-        <span class="cov0" title="0">if resp.StatusCode != http.StatusOK </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if resp.StatusCode != http.StatusOK </span><span class="cov8" title="1">{
                 return "", fmt.Errorf("error fetching latest commit hash: %s", body)
         }</span>
 
-        <span class="cov0" title="0">var gitHubResponse GitHubResponse
+        <span class="cov8" title="1">var gitHubResponse GitHubResponse
         err = json.Unmarshal(body, &amp;gitHubResponse)
         if err != nil </span><span class="cov0" title="0">{
                 return "", err
         }</span>
 
-        <span class="cov0" title="0">return gitHubResponse.Object.SHA, nil</span>
+        <span class="cov8" title="1">return gitHubResponse.Object.SHA, nil</span>
 }
 </pre>
 		
@@ -7046,32 +7046,32 @@ import (
         "time"
 )
 
-const lockFilePath = "/opt/vsecm/git_poller.lock"
+var lockFilePath = "/opt/vsecm/git_poller.lock"
 
 // createLockFile tries to create a lock file and returns an error if it already exists
-func createLockFile() error <span class="cov0" title="0">{
+func createLockFile() error <span class="cov8" title="1">{
         lockFile, err := os.OpenFile(lockFilePath, os.O_CREATE|os.O_EXCL, 0666)
-        if err == nil </span><span class="cov0" title="0">{
+        if err == nil </span><span class="cov8" title="1">{
                 return nil
         }</span>
-        <span class="cov0" title="0">defer func(l io.ReadCloser) </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">defer func(l io.ReadCloser) </span><span class="cov8" title="1">{
                 err := l.Close()
-                if err != nil </span><span class="cov0" title="0">{
+                if err != nil </span><span class="cov8" title="1">{
                         log.Printf("Error closing lock file: %s", err)
                 }</span>
         }(lockFile)
 
-        <span class="cov0" title="0">if !os.IsExist(err) </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if !os.IsExist(err) </span><span class="cov0" title="0">{
                 return err
         }</span>
 
         // Check if the lock file is more than one day old
-        <span class="cov0" title="0">fileInfo, statErr := os.Stat(lockFilePath)
+        <span class="cov8" title="1">fileInfo, statErr := os.Stat(lockFilePath)
         if statErr != nil </span><span class="cov0" title="0">{
                 return statErr
         }</span>
 
-        <span class="cov0" title="0">if time.Since(fileInfo.ModTime()) &gt; 24*time.Hour </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if time.Since(fileInfo.ModTime()) &gt; 24*time.Hour </span><span class="cov0" title="0">{
 
                 // File is older than one day, attempt to remove it and create a new one
                 removeErr := os.Remove(lockFilePath)
@@ -7083,11 +7083,11 @@ func createLockFile() error <span class="cov0" title="0">{
         }
 
         // File is new; return the error instead.
-        <span class="cov0" title="0">return err</span>
+        <span class="cov8" title="1">return err</span>
 }
 
 // removeLockFile deletes the lock file
-func removeLockFile() <span class="cov0" title="0">{
+func removeLockFile() <span class="cov8" title="1">{
         err := os.Remove(lockFilePath)
         if err != nil </span><span class="cov0" title="0">{
                 log.Printf("Error removing lock file: %s", err)
@@ -7335,18 +7335,18 @@ package main
 
 import "os"
 
-const commitHashFile = "/opt/vsecm/commit-hash"
+var commitHashFile = "/opt/vsecm/commit-hash"
 
-func readCommitHashFromFile() (string, error) <span class="cov0" title="0">{
+func readCommitHashFromFile() (string, error) <span class="cov8" title="1">{
         data, err := os.ReadFile(commitHashFile)
         if err != nil </span><span class="cov0" title="0">{
                 return "", err
         }</span>
 
-        <span class="cov0" title="0">return string(data), nil</span>
+        <span class="cov8" title="1">return string(data), nil</span>
 }
 
-func writeCommitHashToFile(commitHash string) error <span class="cov0" title="0">{
+func writeCommitHashToFile(commitHash string) error <span class="cov8" title="1">{
         return os.WriteFile(commitHashFile, []byte(commitHash), 0644)
 }</span>
 </pre>
@@ -12692,7 +12692,7 @@ import (
 // The server listens for requests at the root path ("/") and responds with an
 // "ok" message. If there is an error starting the server, the function logs
 // a fatal message and returns.
-func CreateLiveness() <span class="cov0" title="0">{
+func CreateLiveness() <span class="cov8" title="1">{
         mux := http.NewServeMux()
         mux.HandleFunc("/", ok)
         err := http.ListenAndServe(env.ProbeLivenessPort(), mux)
@@ -12707,7 +12707,7 @@ func CreateLiveness() <span class="cov0" title="0">{
 // The server listens for requests at the root path ("/") and responds with an
 // "ok" message. If there is an error starting the server, the function logs
 // a fatal message and returns.
-func CreateReadiness() <span class="cov0" title="0">{
+func CreateReadiness() <span class="cov8" title="1">{
         mux := http.NewServeMux()
         mux.HandleFunc("/", ok)
         err := http.ListenAndServe(env.ProbeReadinessPort(), mux)
@@ -12768,27 +12768,27 @@ import (
 //        This function assumes that the request is already over a secured TLS
 //        connection and will fail if the TLS connection state is not available or
 //        the peer certificates are missing.
-func IdFromRequest(r *http.Request) (*spiffeid.ID, error) <span class="cov0" title="0">{
+func IdFromRequest(r *http.Request) (*spiffeid.ID, error) <span class="cov8" title="1">{
         tlsConnectionState := r.TLS
-        if len(tlsConnectionState.PeerCertificates) == 0 </span><span class="cov0" title="0">{
+        if len(tlsConnectionState.PeerCertificates) == 0 </span><span class="cov8" title="1">{
                 return nil, errors.New("no peer certs")
         }</span>
 
-        <span class="cov0" title="0">id, err := x509svid.IDFromCert(tlsConnectionState.PeerCertificates[0])
+        <span class="cov8" title="1">id, err := x509svid.IDFromCert(tlsConnectionState.PeerCertificates[0])
         if err != nil </span><span class="cov0" title="0">{
                 return nil, errors.Wrap(err, "problem extracting svid")
         }</span>
 
-        <span class="cov0" title="0">return &amp;id, nil</span>
+        <span class="cov8" title="1">return &amp;id, nil</span>
 }
 
-func IdAsString(cid string, r *http.Request) string <span class="cov0" title="0">{
+func IdAsString(cid string, r *http.Request) string <span class="cov8" title="1">{
         sr, err := IdFromRequest(r)
         if err != nil </span><span class="cov0" title="0">{
                 log.InfoLn(&amp;cid, "spiffeId: could not get spiffeid")
                 return ""
         }</span>
-        <span class="cov0" title="0">return sr.String()</span>
+        <span class="cov8" title="1">return sr.String()</span>
 }
 
 // AcquireSourceForSentinel initiates an asynchronous operation to obtain an
