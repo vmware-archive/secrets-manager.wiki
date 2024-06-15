@@ -1699,7 +1699,8 @@ func Fetch(
 
         <span class="cov0" title="0">secret, err := collection.ReadSecret(cid, workloadId)
         if err != nil </span><span class="cov0" title="0">{
-                log.WarnLn(&amp;cid, "Fetch: Problem reading secret", err.Error())
+                log.WarnLn(&amp;cid, "Fetch: Attemted to read secret from disk.")
+                log.TraceLn(&amp;cid, "Likely expected error. No need to panic:", err.Error())
         }</span>
 
         <span class="cov0" title="0">log.TraceLn(&amp;cid, "Fetch: workloadId", workloadId)
