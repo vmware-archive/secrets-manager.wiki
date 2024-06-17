@@ -347,31 +347,33 @@
 				
 				<option value="file145">github.com/vmware-tanzu/secrets-manager/core/system/wait.go (0.0%)</option>
 				
-				<option value="file146">github.com/vmware-tanzu/secrets-manager/core/template/template.go (93.3%)</option>
+				<option value="file146">github.com/vmware-tanzu/secrets-manager/core/template/filter.go (100.0%)</option>
 				
-				<option value="file147">github.com/vmware-tanzu/secrets-manager/core/validation/validation.go (45.5%)</option>
+				<option value="file147">github.com/vmware-tanzu/secrets-manager/core/template/template.go (90.9%)</option>
 				
-				<option value="file148">github.com/vmware-tanzu/secrets-manager/examples/multiple_secrets/busywait/main.go (0.0%)</option>
+				<option value="file148">github.com/vmware-tanzu/secrets-manager/core/validation/validation.go (45.5%)</option>
 				
-				<option value="file149">github.com/vmware-tanzu/secrets-manager/examples/multiple_secrets/main.go (0.0%)</option>
+				<option value="file149">github.com/vmware-tanzu/secrets-manager/examples/multiple_secrets/busywait/main.go (0.0%)</option>
 				
-				<option value="file150">github.com/vmware-tanzu/secrets-manager/examples/using_init_container/main.go (0.0%)</option>
+				<option value="file150">github.com/vmware-tanzu/secrets-manager/examples/multiple_secrets/main.go (0.0%)</option>
 				
-				<option value="file151">github.com/vmware-tanzu/secrets-manager/examples/using_sdk_go/helper/env/main.go (0.0%)</option>
+				<option value="file151">github.com/vmware-tanzu/secrets-manager/examples/using_init_container/main.go (0.0%)</option>
 				
-				<option value="file152">github.com/vmware-tanzu/secrets-manager/examples/using_sdk_go/main.go (0.0%)</option>
+				<option value="file152">github.com/vmware-tanzu/secrets-manager/examples/using_sdk_go/helper/env/main.go (0.0%)</option>
 				
-				<option value="file153">github.com/vmware-tanzu/secrets-manager/examples/using_sidecar/helper/env/main.go (0.0%)</option>
+				<option value="file153">github.com/vmware-tanzu/secrets-manager/examples/using_sdk_go/main.go (0.0%)</option>
 				
-				<option value="file154">github.com/vmware-tanzu/secrets-manager/examples/using_sidecar/main.go (0.0%)</option>
+				<option value="file154">github.com/vmware-tanzu/secrets-manager/examples/using_sidecar/helper/env/main.go (0.0%)</option>
 				
-				<option value="file155">github.com/vmware-tanzu/secrets-manager/sdk/sentry/fetch.go (0.0%)</option>
+				<option value="file155">github.com/vmware-tanzu/secrets-manager/examples/using_sidecar/main.go (0.0%)</option>
 				
-				<option value="file156">github.com/vmware-tanzu/secrets-manager/sdk/sentry/privates.go (0.0%)</option>
+				<option value="file156">github.com/vmware-tanzu/secrets-manager/sdk/sentry/fetch.go (0.0%)</option>
 				
-				<option value="file157">github.com/vmware-tanzu/secrets-manager/sdk/sentry/watch.go (0.0%)</option>
+				<option value="file157">github.com/vmware-tanzu/secrets-manager/sdk/sentry/privates.go (0.0%)</option>
 				
-				<option value="file158">github.com/vmware-tanzu/secrets-manager/sdk/startup/watch.go (0.0%)</option>
+				<option value="file158">github.com/vmware-tanzu/secrets-manager/sdk/sentry/watch.go (0.0%)</option>
+				
+				<option value="file159">github.com/vmware-tanzu/secrets-manager/sdk/startup/watch.go (0.0%)</option>
 				
 				</select>
 			</div>
@@ -3018,7 +3020,6 @@ import (
         "path"
         "strconv"
         "sync"
-        "time"
 
         "github.com/pkg/errors"
 
@@ -3077,15 +3078,15 @@ func PersistToDisk(secret entity.SecretStored, errChan chan&lt;- error) <span cl
         // Save the secret
         dataPath := path.Join(env.DataPathForSafe(), secret.Name+".age")
 
-        err := saveSecretToDisk(secret, dataPath)
-        if err != nil </span><span class="cov0" title="0">{
-                // Retry once more.
-                time.Sleep(500 * time.Millisecond)
-                err := saveSecretToDisk(secret, dataPath)
-                if err != nil </span><span class="cov0" title="0">{
-                        errChan &lt;- err
-                }</span>
-        }
+        err := backoff.RetryExponential("PersistToDisk", func() error </span><span class="cov0" title="0">{
+                return saveSecretToDisk(secret, dataPath)
+        }</span>)
+
+        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                errChan &lt;- err
+                // Do not proceed, since the primary save was not successful.
+                return
+        }</span>
 
         <span class="cov0" title="0">lastBackupIndexLock.Lock()
         index, found := lastBackedUpIndex[secret.Name]
@@ -3103,9 +3104,10 @@ func PersistToDisk(secret entity.SecretStored, errChan chan&lt;- error) <span cl
                 secret.Name+"-"+strconv.Itoa(int(newIndex))+"-"+".age.backup",
         )
 
-        err = backoff.RetryExponential("PersistToDisk", func() error </span><span class="cov0" title="0">{
-                return saveSecretToDisk(secret, dataPath)
-        }</span>)
+        err = backoff.RetryExponential(
+                "PersistBackupToDisk", func() error </span><span class="cov0" title="0">{
+                        return saveSecretToDisk(secret, dataPath)
+                }</span>)
 
         <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
                 errChan &lt;- err
@@ -10180,7 +10182,7 @@ import "github.com/pkg/errors"
 //
 // Example Usage:
 //
-//        result, _ := Generate(`foo[\w]{8}bar`)
+//        result, _ := Generate(`football[\w]{8}bartender`)
 //        log.Printf("result0=%v", result)
 //        result, _ = Generate(`admin[a-z0-9]{3}`)
 //        log.Printf("result1=%v", result)
@@ -10192,20 +10194,20 @@ import "github.com/pkg/errors"
 //        log.Printf("result3=%v", result)
 //        result, err := Generate(`pass[z-a]{8}`)
 //        log.Printf("result4=%v; err=%v", result, err)
-//        result, _ = Generate(`foo[\d]{8}bar`)
+//        result, _ = Generate(`football[\d]{8}bartender`)
 //        log.Printf("result5=%v", result)
-//        result, _ = Generate(`foo[\symbol]{4}`)
+//        result, _ = Generate(`football[\symbol]{4}`)
 //        log.Printf("result5=%v", result)
 //
 // Example Output:
 //
-//        2024/01/04 06:37:30 result0=foo{A?1o!u9bar
+//        2024/01/04 06:37:30 result0=football{A?1o!u9bartender
 //        2024/01/04 06:37:30 result1=admin7sg
 //        2024/01/04 06:37:30 result1=adminsw8something^5^
 //        2024/01/04 06:37:30 result2=passqWv04txU5sKs
 //        2024/01/04 06:37:30 result3=passlRxDTdMz
 //        2024/01/04 06:37:30 result4=; err=invalid range specified: z-a
-//        2024/01/04 06:37:30 result5=foo73579557bar
+//        2024/01/04 06:37:30 result5=football73579557bartender
 func GenerateValue(template string) (string, error) <span class="cov8" title="1">{
         result := template
 
@@ -13213,10 +13215,61 @@ func KeepAlive() <span class="cov0" title="0">{
 
 package template
 
+import "strings"
+
+const separator = ","
+const delimiter = ":"
+
+// empty is a constant string representing an empty value.
+// This value is generated by the go templating engine
+// when a key-value pair has no value. Don't change this value.
+const empty = "&lt;no value&gt;"
+
+// removeKeyValueWithNoValue takes an input string containing key-value pairs
+// and filters out pairs where the value is "&lt;no value&gt;". It splits the input
+// string into key-value pairs, iterates through them, and retains only the
+// pairs with values that are not equal to "&lt;no value&gt;".
+// The function then joins the filtered pairs back into a string and returns the
+// resulting string. This function effectively removes key-value pairs with
+// "&lt;no value&gt;" from the input string. Helpful for data cleaning and filtering
+// when you want to omit certain key/value pairs from a template.
+func removeKeyValueWithNoValue(input string) string <span class="cov8" title="1">{
+        // Split the input string into key-value pairs
+        pairs := strings.Split(input, separator)
+
+        // Initialize a slice to store the filtered pairs
+        var filteredPairs []string
+
+        for _, pair := range pairs </span><span class="cov8" title="1">{
+                keyValue := strings.SplitN(pair, delimiter, 2)
+                if len(keyValue) == 2 &amp;&amp; keyValue[1] != empty </span><span class="cov8" title="1">{
+                        // Add the pair to the filtered pairs if the value is not
+                        // "&lt;no value&gt;"
+                        filteredPairs = append(filteredPairs, pair)
+                }</span>
+        }
+
+        // Join the filtered pairs back into a string
+        <span class="cov8" title="1">result := strings.Join(filteredPairs, ",")
+        return result</span>
+}
+</pre>
+		
+		<pre class="file" id="file147" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package template
+
 import (
         "bytes"
         "encoding/json"
-        "strings"
         "text/template"
 
         "gopkg.in/yaml.v3"
@@ -13288,38 +13341,9 @@ func TryParse(tmpStr, jason string) string <span class="cov8" title="1">{
 
         <span class="cov8" title="1">return removeKeyValueWithNoValue(tpl.String())</span>
 }
-
-// removeKeyValueWithNoValue takes an input string containing key-value pairs
-// and filters out pairs where the value is "&lt;no value&gt;". It splits the input
-// string into key-value pairs, iterates through them, and retains only the
-// pairs with values that are not equal to "&lt;no value&gt;".
-// The function then joins the filtered pairs back into a string and returns the
-// resulting string. This function effectively removes key-value pairs with
-// "&lt;no value&gt;" from the input string. Helpful when key-val pairs in template
-// differs from the contents of the secret.
-func removeKeyValueWithNoValue(input string) string <span class="cov8" title="1">{
-        // Split the input string into key-value pairs
-        pairs := strings.Split(input, ",")
-
-        // Initialize a slice to store the filtered pairs
-        var filteredPairs []string
-
-        for _, pair := range pairs </span><span class="cov8" title="1">{
-                keyValue := strings.SplitN(pair, ":", 2)
-                if len(keyValue) == 2 &amp;&amp; keyValue[1] != "&lt;no value&gt;" </span><span class="cov8" title="1">{
-                        // Add the pair to the filtered pairs if the value is not
-                        // "&lt;no value&gt;"
-                        filteredPairs = append(filteredPairs, pair)
-                }</span>
-        }
-
-        // Join the filtered pairs back into a string
-        <span class="cov8" title="1">result := strings.Join(filteredPairs, ",")
-        return result</span>
-}
 </pre>
 		
-		<pre class="file" id="file147" style="display: none">/*
+		<pre class="file" id="file148" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -13502,7 +13526,7 @@ func EnsureSafe(source *workloadapi.X509Source) <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file148" style="display: none">/*
+		<pre class="file" id="file149" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -13524,7 +13548,7 @@ func main() <span class="cov0" title="0">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file149" style="display: none">/*
+		<pre class="file" id="file150" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -13609,7 +13633,7 @@ func main() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file150" style="display: none">/*
+		<pre class="file" id="file151" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -13654,7 +13678,7 @@ func main() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file151" style="display: none">/*
+		<pre class="file" id="file152" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -13695,7 +13719,7 @@ func main() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file152" style="display: none">/*
+		<pre class="file" id="file153" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -13757,7 +13781,7 @@ func main() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file153" style="display: none">/*
+		<pre class="file" id="file154" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -13792,7 +13816,7 @@ func main() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file154" style="display: none">/*
+		<pre class="file" id="file155" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -13853,7 +13877,7 @@ func main() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file155" style="display: none">/*
+		<pre class="file" id="file156" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -13901,8 +13925,8 @@ func Fetch() (reqres.SecretFetchResponse, error) <span class="cov0" title="0">{
 
         cid, _ := crypto.RandomString(8)
         if cid == "" </span><span class="cov0" title="0">{
-                cid = "VSECMSDK"
-        }</span>
+                panic("Unable to create a secure correlation id.")</span>
+        }
 
         <span class="cov0" title="0">var source *workloadapi.X509Source
 
@@ -14010,7 +14034,7 @@ func Fetch() (reqres.SecretFetchResponse, error) <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file156" style="display: none">/*
+		<pre class="file" id="file157" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -14077,7 +14101,7 @@ func fetchSecrets() error <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file157" style="display: none">/*
+		<pre class="file" id="file158" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -14109,8 +14133,8 @@ func Watch() <span class="cov0" title="0">{
 
         cid, _ := crypto.RandomString(8)
         if cid == "" </span><span class="cov0" title="0">{
-                cid = "VSECMSDK"
-        }</span>
+                panic("Unable to create a secure correlation id.")</span>
+        }
 
         <span class="cov0" title="0">for </span><span class="cov0" title="0">{
                 ticker := time.NewTicker(interval)
@@ -14134,7 +14158,7 @@ func Watch() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file158" style="display: none">/*
+		<pre class="file" id="file159" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -14174,8 +14198,8 @@ func Watch(waitTimeBeforeExit time.Duration) <span class="cov0" title="0">{
 
         cid, _ := crypto.RandomString(8)
         if cid == "" </span><span class="cov0" title="0">{
-                cid = "VSECMSDK"
-        }</span>
+                panic("Unable to create a secure correlation id.")</span>
+        }
 
         <span class="cov0" title="0">for </span><span class="cov0" title="0">{
                 select </span>{
