@@ -1022,7 +1022,7 @@ import (
         "context"
         "encoding/json"
 
-        "github.com/pkg/errors"
+        "errors"
         v1 "k8s.io/api/core/v1"
         metaV1 "k8s.io/apimachinery/pkg/apis/meta/v1"
         "k8s.io/client-go/kubernetes"
@@ -1049,12 +1049,18 @@ import (
 func PersistRootKeysToRootKeyBackingStore(rkt crypto.RootKeyCollection) error <span class="cov0" title="0">{
         config, err := rest.InClusterConfig()
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "Error creating client config")
+                return errors.Join(
+                        err,
+                        errors.New("error creating client config"),
+                )
         }</span>
 
         <span class="cov0" title="0">k8sApi, err := kubernetes.NewForConfig(config)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "Error creating k8sApi")
+                return errors.Join(
+                        err,
+                        errors.New("error creating k8sApi"),
+                )
         }</span>
 
         <span class="cov0" title="0">data := make(map[string][]byte)
@@ -1074,7 +1080,10 @@ func PersistRootKeysToRootKeyBackingStore(rkt crypto.RootKeyCollection) error <s
                 Data: data,
         })
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "Error marshalling the secret")
+                return errors.Join(
+                        err,
+                        errors.New("error marshalling the secret"),
+                )
         }</span>
 
         // Update the Secret in the cluster
@@ -1110,7 +1119,10 @@ func PersistRootKeysToRootKeyBackingStore(rkt crypto.RootKeyCollection) error <s
         )
 
         <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "Error creating the secret")
+                return errors.Join(
+                        err,
+                        errors.New("error creating the secret"),
+                )
         }</span>
 
         <span class="cov0" title="0">crypto.SetRootKeyInMemory(keysCombined)
@@ -1135,7 +1147,7 @@ import (
         "fmt"
         "net/http"
 
-        "github.com/pkg/errors"
+        "errors"
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
         "github.com/spiffe/go-spiffe/v2/workloadapi"
@@ -1199,7 +1211,10 @@ func Serve(source *workloadapi.X509Source, serverStarted chan&lt;- bool) error <
         serverStarted &lt;- true
 
         if err := server.ListenAndServeTLS("", ""); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "serve: failed to listen and serve")
+                return errors.Join(
+                        err,
+                        errors.New("serve: failed to listen and serve"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -3021,7 +3036,7 @@ import (
         "strconv"
         "sync"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/core/backoff"
         "github.com/vmware-tanzu/secrets-manager/core/crypto"
@@ -3039,12 +3054,18 @@ var lastBackupIndexLock = sync.Mutex{}
 func saveSecretToDisk(secret entity.SecretStored, dataPath string) error <span class="cov0" title="0">{
         data, err := json.Marshal(secret)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "saveSecretToDisk: failed to marshal secret")
+                return errors.Join(
+                        err,
+                        errors.New("saveSecretToDisk: failed to marshal secret"),
+                )
         }</span>
 
         <span class="cov0" title="0">file, err := os.Create(dataPath)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "saveSecretToDisk: failed to create file")
+                return errors.Join(
+                        err,
+                        errors.New("saveSecretToDisk: failed to create file"),
+                )
         }</span>
         <span class="cov0" title="0">defer func(f io.ReadCloser) </span><span class="cov0" title="0">{
                 err := f.Close()
@@ -3138,7 +3159,7 @@ import (
         "context"
         "strings"
 
-        "github.com/pkg/errors"
+        "errors"
         apiV1 "k8s.io/api/core/v1"
         kErrors "k8s.io/apimachinery/pkg/api/errors"
         metaV1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -3173,7 +3194,10 @@ import (
 func saveSecretToKubernetes(secret entity.SecretStored) error <span class="cov0" title="0">{
         config, err := rest.InClusterConfig()
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "could not create client config")
+                return errors.Join(
+                        err,
+                        errors.New("could not create client config"),
+                )
         }</span>
 
         // If the secret does not have the k8s: prefix, then it is not a k8s secret;
@@ -3184,7 +3208,10 @@ func saveSecretToKubernetes(secret entity.SecretStored) error <span class="cov0"
 
         <span class="cov0" title="0">clientset, err := kubernetes.NewForConfig(config)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "could not create client")
+                return errors.Join(
+                        err,
+                        errors.New("could not create client"),
+                )
         }</span>
 
         <span class="cov0" title="0">k8sSecretName := secret.Name
@@ -3240,7 +3267,10 @@ func saveSecretToKubernetes(secret entity.SecretStored) error <span class="cov0"
                                 }</span>,
                         )
                         <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
-                                return errors.Wrap(err, "error creating the secret")
+                                return errors.Join(
+                                        err,
+                                        errors.New("error creating the secret"),
+                                )
                         }</span>
 
                         <span class="cov0" title="0">continue</span>
@@ -3276,7 +3306,10 @@ func saveSecretToKubernetes(secret entity.SecretStored) error <span class="cov0"
                         }</span>,
                 )
                 <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
-                        return errors.Wrap(err, "error updating the secret")
+                        return errors.Join(
+                                err,
+                                errors.New("error updating the secret"),
+                        )
                 }</span>
         }
 
@@ -3344,7 +3377,7 @@ package io
 import (
         "encoding/json"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/core/crypto"
         entity "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
@@ -3361,7 +3394,7 @@ import (
 //     locate the encrypted file on the disk which contains the secret's data.
 //
 // Returns:
-//   - (*entity.SecretStored, error): This function returns a pointer to a
+//   - '(*entity.SecretStored, error)': This function returns a pointer to a
 //     SecretStored entity if the operation is successful. The SecretStored
 //     entity represents the decrypted and deserialized secret. If any error
 //     occurs during the process, a nil pointer and an error object are
@@ -3370,13 +3403,19 @@ import (
 func ReadFromDisk(key string) (*entity.SecretStored, error) <span class="cov0" title="0">{
         contents, err := crypto.DecryptDataFromDisk(key)
         if err != nil </span><span class="cov0" title="0">{
-                return nil, errors.Wrap(err, "readFromDisk: error decrypting file")
+                return nil, errors.Join(
+                        err,
+                        errors.New("readFromDisk: error decrypting file"),
+                )
         }</span>
 
         <span class="cov0" title="0">var secret entity.SecretStored
         err = json.Unmarshal(contents, &amp;secret)
         if err != nil </span><span class="cov0" title="0">{
-                return nil, errors.Wrap(err, "readFromDisk: Failed to unmarshal secret")
+                return nil, errors.Join(
+                        err,
+                        errors.New("readFromDisk: Failed to unmarshal secret"),
+                )
         }</span>
 
         <span class="cov0" title="0">return &amp;secret, nil</span>
@@ -3427,7 +3466,7 @@ import (
         "strings"
         "sync"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state/io"
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state/stats"
@@ -3455,8 +3494,10 @@ func populateSecretsFromFileStore(cid string) error <span class="cov0" title="0"
         root := env.DataPathForSafe()
         files, err := os.ReadDir(root)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "populateSecrets: problem reading secrets directory")
+                return errors.Join(
+                        err,
+                        errors.New("populateSecrets: problem reading secrets directory"),
+                )
         }</span>
 
         <span class="cov0" title="0">for _, file := range files </span><span class="cov0" title="0">{
@@ -4443,7 +4484,7 @@ package initialization
 import (
         "context"
 
-        "github.com/pkg/errors"
+        "errors"
         "github.com/spiffe/go-spiffe/v2/workloadapi"
 
         "github.com/vmware-tanzu/secrets-manager/app/sentinel/internal/safe"
@@ -4482,9 +4523,11 @@ func ensureApiConnectivity(ctx context.Context, cid *string) <span class="cov0" 
                                         "RunInitCommands:CheckConnectivity: "+
                                                 "failed to verify connection to safe:", err.Error())
 
-                                return errors.Wrap(err,
-                                        "RunInitCommands:CheckConnectivity:"+
-                                                " cannot establish connection to safe 001")
+                                return errors.Join(
+                                        err,
+                                        errors.New("runInitCommands:CheckConnectivity:"+
+                                                " cannot establish connection to safe 001"),
+                                )
                         }</span>
 
                         <span class="cov0" title="0">log.TraceLn(cid, "RunInitCommands:CheckConnectivity: success")
@@ -5723,7 +5766,7 @@ import (
         "log"
         "net/http"
 
-        "github.com/pkg/errors"
+        "errors"
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
 
@@ -6159,22 +6202,28 @@ import (
         "bytes"
         "net/http"
 
-        "github.com/pkg/errors"
+        "errors"
 )
 
 func doDelete(cid *string, client *http.Client, p string, md []byte) error <span class="cov0" title="0">{
         req, err := http.NewRequest(http.MethodDelete, p, bytes.NewBuffer(md))
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "Post:Delete: Problem connecting to VSecM Safe API endpoint URL.")
+                return errors.Join(
+                        err,
+                        errors.New("post:Delete: Problem connecting"+
+                                " to VSecM Safe API endpoint URL"),
+                )
         }</span>
 
         <span class="cov0" title="0">req.Header.Set("Content-Type", "application/json")
 
         r, err := client.Do(req)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "Post:Delete: Problem connecting to VSecM Safe API endpoint URL.")
+                return errors.Join(
+                        err,
+                        errors.New("post:Delete: Problem connecting"+
+                                " to VSecM Safe API endpoint URL"),
+                )
         }</span>
 
         <span class="cov0" title="0">respond(cid, r)
@@ -6184,8 +6233,10 @@ func doDelete(cid *string, client *http.Client, p string, md []byte) error <span
 func doPost(cid *string, client *http.Client, p string, md []byte) error <span class="cov0" title="0">{
         r, err := client.Post(p, "application/json", bytes.NewBuffer(md))
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "Post: Problem connecting to VSecM Safe API endpoint URL.")
+                return errors.Join(
+                        err,
+                        errors.New("post: Problem connecting to VSecM Safe API endpoint URL"),
+                )
         }</span>
         <span class="cov0" title="0">respond(cid, r)
         return nil</span>
@@ -6239,7 +6290,7 @@ import (
         "net/http"
         "net/url"
 
-        "github.com/pkg/errors"
+        "errors"
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
         "github.com/spiffe/go-spiffe/v2/workloadapi"
@@ -6288,9 +6339,9 @@ func Check(ctx context.Context, source *workloadapi.X509Source) error <span clas
 
         p, err := url.JoinPath(env.EndpointUrlForSafe(), safeUrl)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(
+                return errors.Join(
                         err,
-                        fmt.Sprintf(
+                        fmt.Errorf(
                                 "check: I am having problem generating"+
                                         " VSecM Safe secrets api endpoint URL: %s\n",
                                 safeUrl,
@@ -6307,9 +6358,9 @@ func Check(ctx context.Context, source *workloadapi.X509Source) error <span clas
 
         r, err := client.Get(p)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(
+                return errors.Join(
                         err,
-                        fmt.Sprintf(
+                        fmt.Errorf(
                                 "check: Problem connecting to"+
                                         " VSecM Safe API endpoint URL: %s\n",
                                 safeUrl,
@@ -6329,8 +6380,9 @@ func Check(ctx context.Context, source *workloadapi.X509Source) error <span clas
 
         <span class="cov0" title="0">_, err = io.ReadAll(r.Body)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(
-                        err, "check: Unable to read the response body from VSecM Safe",
+                return errors.Join(
+                        err,
+                        errors.New("check: Unable to read the response body from VSecM Safe"),
                 )
         }</span>
 
@@ -6363,7 +6415,7 @@ func Get(ctx context.Context, showEncryptedSecrets bool) error <span class="cov0
                 }</span>
         }(source)
         <span class="cov0" title="0">if !proceed </span><span class="cov0" title="0">{
-                return errors.New("Get: Problem acquiring source")
+                return errors.New("get: Problem acquiring source")
         }</span>
 
         <span class="cov0" title="0">authorizer := tlsconfig.AdaptMatcher(func(id spiffeid.ID) error </span><span class="cov0" title="0">{
@@ -6382,8 +6434,10 @@ func Get(ctx context.Context, showEncryptedSecrets bool) error <span class="cov0
 
         <span class="cov0" title="0">p, err := url.JoinPath(env.EndpointUrlForSafe(), safeUrl)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "Problem generating VSecM Safe secrets api endpoint URL")
+                return errors.Join(
+                        err,
+                        errors.New("problem generating VSecM Safe secrets api endpoint URL"),
+                )
         }</span>
 
         <span class="cov0" title="0">tlsConfig := tlsconfig.MTLSClientConfig(source, source, authorizer)
@@ -6395,8 +6449,10 @@ func Get(ctx context.Context, showEncryptedSecrets bool) error <span class="cov0
 
         r, err := client.Get(p)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "Problem connecting to VSecM Safe API endpoint URL")
+                return errors.Join(
+                        err,
+                        errors.New("problem connecting to VSecM Safe API endpoint URL"),
+                )
         }</span>
 
         <span class="cov0" title="0">defer func(b io.ReadCloser) </span><span class="cov0" title="0">{
@@ -6411,8 +6467,10 @@ func Get(ctx context.Context, showEncryptedSecrets bool) error <span class="cov0
 
         <span class="cov0" title="0">body, err := io.ReadAll(r.Body)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "Unable to read the response body from VSecM Safe")
+                return errors.Join(
+                        err,
+                        errors.New("unable to read the response body from VSecM Safe"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("")
@@ -6443,12 +6501,12 @@ import (
         "net/http"
         "net/url"
 
-        "github.com/pkg/errors"
+        "errors"
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
         "github.com/spiffe/go-spiffe/v2/workloadapi"
 
-        data "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
+        "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
         entity "github.com/vmware-tanzu/secrets-manager/core/entity/v1/reqres/safe"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
@@ -6497,9 +6555,9 @@ func CheckInitialization(
 
         p, err := url.JoinPath(env.EndpointUrlForSafe(), checkUrl)
         if err != nil </span><span class="cov0" title="0">{
-                return false, errors.Wrap(
+                return false, errors.Join(
                         err,
-                        fmt.Sprintf(
+                        fmt.Errorf(
                                 "check: I am having problem"+
                                         " generating VSecM Safe secrets api endpoint URL: %s\n",
                                 checkUrl,
@@ -6516,9 +6574,9 @@ func CheckInitialization(
 
         r, err := client.Get(p)
         if err != nil </span><span class="cov0" title="0">{
-                return false, errors.Wrap(
+                return false, errors.Join(
                         err,
-                        fmt.Sprintf(
+                        fmt.Errorf(
                                 "check: Problem connecting"+
                                         " to VSecM Safe API endpoint URL: %s\n",
                                 checkUrl,
@@ -6538,8 +6596,9 @@ func CheckInitialization(
 
         <span class="cov0" title="0">res, err := io.ReadAll(r.Body)
         if err != nil </span><span class="cov0" title="0">{
-                return false, errors.Wrap(
-                        err, "check: Unable to read the response body from VSecM Safe",
+                return false, errors.Join(
+                        err,
+                        errors.New("check: Unable to read the response body from VSecM Safe"),
                 )
         }</span>
 
@@ -6549,7 +6608,7 @@ func CheckInitialization(
         var result entity.KeystoneStatusResponse
 
         if err := json.Unmarshal(res, &amp;result); err != nil </span><span class="cov0" title="0">{
-                log.ErrorLn(cid, "error unmarshaling JSON: %v", err.Error())
+                log.ErrorLn(cid, "error unmarshalling JSON: %v", err.Error())
                 return false, err
         }</span>
 
@@ -6580,7 +6639,7 @@ import (
         "strings"
         "time"
 
-        "github.com/pkg/errors"
+        "errors"
         "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
         "github.com/spiffe/go-spiffe/v2/workloadapi"
 
@@ -6634,13 +6693,14 @@ func Post(parentContext context.Context,
         <span class="cov0" title="0">select </span>{
         case &lt;-ctxWithTimeout.Done():<span class="cov0" title="0">
                 if errors.Is(ctxWithTimeout.Err(), context.DeadlineExceeded) </span><span class="cov0" title="0">{
-                        return errors.Wrap(
+                        return errors.Join(
                                 ctxWithTimeout.Err(),
-                                "Post: I cannot execute command because I cannot talk to SPIRE.",
+                                errors.New("post:"+
+                                        " I cannot execute command because I cannot talk to SPIRE"),
                         )
                 }</span>
 
-                <span class="cov0" title="0">return errors.New("Post: Operation was cancelled due to an unknown reason.")</span>
+                <span class="cov0" title="0">return errors.New("post: Operation was cancelled due to an unknown reason")</span>
         case source := &lt;-sourceChan:<span class="cov0" title="0">
                 defer func(s *workloadapi.X509Source) </span><span class="cov0" title="0">{
                         if s == nil </span><span class="cov0" title="0">{
@@ -6648,13 +6708,13 @@ func Post(parentContext context.Context,
                         }</span>
                         <span class="cov0" title="0">err := s.Close()
                         if err != nil </span><span class="cov0" title="0">{
-                                log.ErrorLn(cid, "Post: Problem closing the workload source.")
+                                log.ErrorLn(cid, "post: Problem closing the workload source")
                         }</span>
                 }(source)
 
                 <span class="cov0" title="0">proceed := &lt;-proceedChan
                 if !proceed </span><span class="cov0" title="0">{
-                        return errors.New("Post: Could not acquire source for Sentinel.")
+                        return errors.New("post: Could not acquire source for Sentinel")
                 }</span>
 
                 <span class="cov0" title="0">authorizer := createAuthorizer()
@@ -6664,8 +6724,8 @@ func Post(parentContext context.Context,
 
                         p, err := url.JoinPath(env.EndpointUrlForSafe(), "/sentinel/v1/keys")
                         if err != nil </span><span class="cov0" title="0">{
-                                return errors.New("Post: I am having problem" +
-                                        " generating VSecM Safe secrets api endpoint URL.")
+                                return errors.New("post: I am having problem" +
+                                        " generating VSecM Safe secrets api endpoint URL")
                         }</span>
 
                         <span class="cov0" title="0">tlsConfig := tlsconfig.MTLSClientConfig(source, source, authorizer)
@@ -6683,8 +6743,10 @@ func Post(parentContext context.Context,
                         <span class="cov0" title="0">sr := newRootKeyUpdateRequest(parts[0], parts[1], parts[2])
                         md, err := json.Marshal(sr)
                         if err != nil </span><span class="cov0" title="0">{
-                                return errors.Wrap(err,
-                                        "Post: I am having problem generating the payload.")
+                                return errors.Join(
+                                        err,
+                                        errors.New("post: I am having problem generating the payload"),
+                                )
                         }</span>
 
                         <span class="cov0" title="0">return doPost(cid, client, p, md)</span>
@@ -6707,10 +6769,10 @@ func Post(parentContext context.Context,
 
                 <span class="cov0" title="0">p, err := url.JoinPath(env.EndpointUrlForSafe(), "/sentinel/v1/secrets")
                 if err != nil </span><span class="cov0" title="0">{
-                        return errors.Wrap(
+                        return errors.Join(
                                 err,
-                                "Post: I am having problem "+
-                                        "generating VSecM Safe secrets api endpoint URL.",
+                                errors.New("post: I am having problem "+
+                                        "generating VSecM Safe secrets api endpoint URL"),
                         )
                 }</span>
 
@@ -6727,8 +6789,10 @@ func Post(parentContext context.Context,
 
                 md, err := json.Marshal(sr)
                 if err != nil </span><span class="cov0" title="0">{
-                        return errors.Wrap(err,
-                                "Post: I am having problem generating the payload.")
+                        return errors.Join(
+                                err,
+                                errors.New("post: I am having problem generating the payload"),
+                        )
                 }</span>
 
                 <span class="cov0" title="0">if sc.DeleteSecret </span><span class="cov0" title="0">{
@@ -6854,7 +6918,7 @@ func respond(cid *string, r *http.Response) <span class="cov0" title="0">{
 package safe
 
 import (
-        "github.com/pkg/errors"
+        "errors"
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
 
@@ -7372,7 +7436,7 @@ import (
         "fmt"
         "strings"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/io"
         "github.com/vmware-tanzu/secrets-manager/ci/test/vsecm"
@@ -7382,8 +7446,9 @@ import (
 func SentinelCanEncryptSecret(value string) error <span class="cov0" title="0">{
         sentinel, err := vsecm.Sentinel()
         if err != nil || sentinel == "" || value == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "EncryptedSecret: Failed to define sentinel or value",
+                return errors.Join(
+                        err,
+                        errors.New("encryptedSecret: Failed to define sentinel or value"),
                 )
         }</span>
 
@@ -7391,7 +7456,10 @@ func SentinelCanEncryptSecret(value string) error <span class="cov0" title="0">{
         <span class="cov0" title="0">res, err := io.Exec("kubectl", "exec", sentinel,
                 "-n", "vsecm-system", "--", "safe", "-s", value, "-e")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "EncryptedSecret: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("EncryptedSecret: Failed to exec kubectl"),
+                )
         }</span>
 
         // Assert that the result exists.
@@ -7405,13 +7473,19 @@ func SentinelCanEncryptSecret(value string) error <span class="cov0" title="0">{
 func InitContainerIsRunning() error <span class="cov0" title="0">{
         w, err := workload.Example()
         if err != nil || w == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "InitContainerIsRunning: Failed to define workload")
+                return errors.Join(
+                        err,
+                        errors.New("InitContainerIsRunning: Failed to define workload"),
+                )
         }</span>
 
         <span class="cov0" title="0">podStatus, err := io.Exec("kubectl", "get", "pod", "-n", "default", w,
                 "-o", "jsonpath={.status.initContainerStatuses[0].state.running}")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "InitContainerIsRunning: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("InitContainerIsRunning: Failed to exec kubectl"),
+                )
         }</span>
 
         <span class="cov0" title="0">if podStatus == "" </span><span class="cov0" title="0">{
@@ -7427,7 +7501,10 @@ func WorkloadIsRunning() error <span class="cov0" title="0">{
         // Define the workload pod.
         w, err := workload.Example()
         if err != nil || w == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "WorkloadIsRunning: Failed to define workload")
+                return errors.Join(
+                        err,
+                        errors.New("WorkloadIsRunning: Failed to define workload"),
+                )
         }</span>
 
         // Fetch all pods in the 'default' namespace and count how many are in
@@ -7435,7 +7512,10 @@ func WorkloadIsRunning() error <span class="cov0" title="0">{
         <span class="cov0" title="0">cmdOutput, err := io.Exec("kubectl", "get", "po", "-n", "default", "-o",
                 "jsonpath={.items[*].status.phase}")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "WorkloadIsRunning: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("WorkloadIsRunning: Failed to exec kubectl"),
+                )
         }</span>
 
         // Count how many times 'Running' appears in the command output.
@@ -7456,14 +7536,20 @@ func WorkloadIsRunning() error <span class="cov0" title="0">{
 func WorkloadSecretHasNoValue() error <span class="cov0" title="0">{
         w, err := workload.Example()
         if err != nil || w == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "WorkloadSecretHasNoValue: Failed to define workload")
+                return errors.Join(
+                        err,
+                        errors.New("WorkloadSecretHasNoValue: Failed to define workload"),
+                )
         }</span>
 
         // Execute the command within the workload pod to check the environment or secret.
         <span class="cov0" title="0">res, err := io.Exec("kubectl", "exec", w, "-n", "default",
                 "-c", "main", "--", "./env")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "WorkloadSecretHasNoValue: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("WorkloadSecretHasNoValue: Failed to exec kubectl"),
+                )
         }</span>
 
         <span class="cov0" title="0">res = strings.TrimSpace(res)
@@ -7477,29 +7563,35 @@ func WorkloadSecretHasNoValue() error <span class="cov0" title="0">{
                 return nil
         }</span>
 
-        <span class="cov0" title="0">return errors.New("WorkloadSecretHasNoValue: Secret should not have a value")</span>
+        <span class="cov0" title="0">return errors.New("workloadSecretHasNoValue: Secret should not have a value")</span>
 }
 
 func WorkloadSecretHasValue(expectedValue string) error <span class="cov0" title="0">{
         if expectedValue == "" </span><span class="cov0" title="0">{
-                return errors.New("WorkloadSecretHasValue: Expected value is empty")
+                return errors.New("workloadSecretHasValue: Expected value is empty")
         }</span>
 
         <span class="cov0" title="0">w, err := workload.Example()
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "WorkloadSecretHasValue: Failed to define workload")
+                return errors.Join(
+                        err,
+                        errors.New("workloadSecretHasValue: Failed to define workload"),
+                )
         }</span>
 
         <span class="cov0" title="0">res, err := io.Exec("kubectl", "exec", w, "-n", "default", "-c", "main", "--", "./env")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "WorkloadSecretHasValue: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("WorkloadSecretHasValue: Failed to exec kubectl"),
+                )
         }</span>
 
         <span class="cov0" title="0">if strings.Contains(res, expectedValue) </span><span class="cov0" title="0">{
                 return nil
         }</span>
 
-        <span class="cov0" title="0">return errors.New("WorkloadSecretHasValue: Secret value does not match expected")</span>
+        <span class="cov0" title="0">return errors.New("workloadSecretHasValue: Secret value does not match expected")</span>
 }
 </pre>
 		
@@ -7638,7 +7730,7 @@ import (
         "fmt"
         "time"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/deploy"
@@ -7651,7 +7743,10 @@ func InitContainer() error <span class="cov0" title="0">{
         fmt.Println("🧪     Testing: Init Container...")
 
         if err := deploy.WorkloadUsingInitContainer(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "deployWorkloadUsingInitContainer failed")
+                return errors.Join(
+                        err,
+                        errors.New("deployWorkloadUsingInitContainer failed"),
+                )
         }</span>
 
         // Pause for deployment to reconcile.
@@ -7659,11 +7754,17 @@ func InitContainer() error <span class="cov0" title="0">{
 
         _, err := workload.Example()
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "workload.Example failed")
+                return errors.Join(
+                        err,
+                        errors.New("workload.Example failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := assert.InitContainerIsRunning(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "assertInitContainerRunning failed")
+                return errors.Join(
+                        err,
+                        errors.New("assertInitContainerRunning failed"),
+                )
         }</span>
 
         // Additional pause just in case.
@@ -7671,12 +7772,18 @@ func InitContainer() error <span class="cov0" title="0">{
 
         // Set a Kubernetes secret via Sentinel.
         if err := sentinel.SetKubernetesSecretToTriggerInitContainer(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setKubernetesSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("setKubernetesSecret failed"),
+                )
         }</span>
 
         // Assert the workload is running.
         <span class="cov0" title="0">if err := assert.WorkloadIsRunning(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "assertWorkloadIsRunning failed")
+                return errors.Join(
+                        err,
+                        errors.New("assertWorkloadIsRunning failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Init Container test passed.")
@@ -7700,7 +7807,7 @@ package eval
 import (
         "fmt"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/sentinel"
@@ -7711,11 +7818,17 @@ func SecretDeletion() error <span class="cov0" title="0">{
         fmt.Println("🧪     Testing: Secret deletion...")
 
         if err := sentinel.DeleteSecret(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "deleting secret")
+                return errors.Join(
+                        err,
+                        errors.New("deleting secret"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := assert.WorkloadSecretHasNoValue(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "asserting workload secret no value")
+                return errors.Join(
+                        err,
+                        errors.New("asserting workload secret no value"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret deletion successful")
@@ -7740,7 +7853,7 @@ import (
         "fmt"
         "time"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/sentinel"
@@ -7751,14 +7864,20 @@ func SecretDeletionSidecar() error <span class="cov0" title="0">{
         fmt.Println("🧪     Testing: Secret deletion (sidecar)...")
 
         if err := sentinel.DeleteSecret(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "deleteSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("deleteSecret failed"),
+                )
         }</span>
 
         // Pause to simulate waiting for the system to process the secret deletion.
         <span class="cov0" title="0">time.Sleep(5 * time.Second) // Adjust the duration as needed for your environment.
 
         if err := assert.WorkloadSecretHasNoValue(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "assertWorkloadSecretNoValue failed")
+                return errors.Join(
+                        err,
+                        errors.New("assertWorkloadSecretNoValue failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret deletion (sidecar) successful")
@@ -7782,7 +7901,7 @@ package eval
 import (
         "fmt"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/deploy"
@@ -7796,19 +7915,31 @@ func SecretEncryption() error <span class="cov0" title="0">{
         value := "!VSecMRocks!"
 
         if err := assert.SentinelCanEncryptSecret(value); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "asserting encrypted secret")
+                return errors.Join(
+                        err,
+                        errors.New("asserting encrypted secret"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := deploy.WorkloadUsingSDK(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "deploying workload using SDK")
+                return errors.Join(
+                        err,
+                        errors.New("deploying workload using SDK"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := sentinel.SetEncryptedSecret(value); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setting encrypted secret")
+                return errors.Join(
+                        err,
+                        errors.New("setting encrypted secret"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := assert.WorkloadSecretHasValue(value); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "asserting workload secret value")
+                return errors.Join(
+                        err,
+                        errors.New("asserting workload secret value"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret encryption successful")
@@ -7832,7 +7963,7 @@ package eval
 import (
         "fmt"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/sentinel"
@@ -7845,11 +7976,17 @@ func SecretRegistration() error <span class="cov0" title="0">{
         value := "!VSecMRocks!"
 
         if err := sentinel.SetSecret(value); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setting secret")
+                return errors.Join(
+                        err,
+                        errors.New("setting secret"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := assert.WorkloadSecretHasValue(value); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "asserting workload secret value")
+                return errors.Join(
+                        err,
+                        errors.New("asserting workload secret value"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret registration successful")
@@ -7873,7 +8010,7 @@ package eval
 import (
         "fmt"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/sentinel"
@@ -7888,18 +8025,30 @@ func SecretRegistrationAppend() error <span class="cov0" title="0">{
         value := fmt.Sprintf(`["%s","%s"]`, secret2, secret1)
 
         if err := sentinel.AppendSecret(secret1); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "appending secret 1")
+                return errors.Join(
+                        err,
+                        errors.New("appending secret 1"),
+                )
         }</span>
         <span class="cov0" title="0">if err := sentinel.AppendSecret(secret2); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "appending secret 2")
+                return errors.Join(
+                        err,
+                        errors.New("appending secret 2"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := assert.WorkloadSecretHasValue(value); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "asserting workload secret value")
+                return errors.Join(
+                        err,
+                        errors.New("asserting workload secret value"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := sentinel.DeleteSecret(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "deleteSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("deleteSecret failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret registration (append mode) successful")
@@ -7924,7 +8073,7 @@ import (
         "fmt"
         "time"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/sentinel"
@@ -7939,11 +8088,17 @@ func SecretRegistrationAppendSidecar() error <span class="cov0" title="0">{
         value := fmt.Sprintf(`["%s","%s"]`, secret2, secret1)
 
         if err := sentinel.AppendSecret(secret1); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "appendSecret failed for secret1")
+                return errors.Join(
+                        err,
+                        errors.New("appendSecret failed for secret1"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := sentinel.AppendSecret(secret2); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "appendSecret failed for secret2")
+                return errors.Join(
+                        err,
+                        errors.New("appendSecret failed for secret2"),
+                )
         }</span>
 
         // Pause to allow time for the system to process the appended secrets.
@@ -7951,12 +8106,18 @@ func SecretRegistrationAppendSidecar() error <span class="cov0" title="0">{
 
         // Assert the combined value of the appended secrets.
         if err := assert.WorkloadSecretHasValue(value); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "assertWorkloadSecretValue failed")
+                return errors.Join(
+                        err,
+                        errors.New("assertWorkloadSecretValue failed"),
+                )
         }</span>
 
         // Delete the secrets as part of cleanup.
         <span class="cov0" title="0">if err := sentinel.DeleteSecret(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "deleteSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("deleteSecret failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret registration (append sidecar mode) successful")
@@ -7980,7 +8141,7 @@ package eval
 import (
         "fmt"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/sentinel"
@@ -7994,15 +8155,24 @@ func SecretRegistrationJSONFormat() error <span class="cov0" title="0">{
         transform := `{"USERNAME":"*root*", "PASSWORD":"*CasHC0w*"}`
 
         if err := sentinel.SetJSONSecret(value, transform); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setJSONSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("setJSONSecret failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := assert.WorkloadSecretHasValue(transform); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "assertWorkloadSecretValue failed")
+                return errors.Join(
+                        err,
+                        errors.New("assertWorkloadSecretValue failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := sentinel.DeleteSecret(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "deleteSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("deleteSecret failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret registration (JSON transformation) successful")
@@ -8027,7 +8197,7 @@ import (
         "fmt"
         "time"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/sentinel"
@@ -8042,7 +8212,10 @@ func SecretRegistrationJSONFormatSidecar() error <span class="cov0" title="0">{
 
         // Simulate setting a JSON secret with a transformation.
         if err := sentinel.SetJSONSecret(value, transform); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setJSONSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("setJSONSecret failed"),
+                )
         }</span>
 
         // Pause to allow time for the secret to be processed by the system.
@@ -8052,7 +8225,10 @@ func SecretRegistrationJSONFormatSidecar() error <span class="cov0" title="0">{
 
         // Assert the transformed secret's value.
         if err := assert.WorkloadSecretHasValue(transformed); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "assertWorkloadSecretValue failed")
+                return errors.Join(
+                        err,
+                        errors.New("assertWorkloadSecretValue failed"),
+                )
         }</span>
 
         // Delete the secret as part of cleanup.
@@ -8082,7 +8258,7 @@ import (
         "fmt"
         "time"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/sentinel"
@@ -8095,14 +8271,20 @@ func SecretRegistrationSidecar() error <span class="cov0" title="0">{
         value := "!VSecMRocks!"
 
         if err := sentinel.SetSecret(value); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("setSecret failed"),
+                )
         }</span>
 
         // Pause to simulate waiting for the secret to propagate or system to update.
         <span class="cov0" title="0">time.Sleep(5 * time.Second)
 
         if err := assert.WorkloadSecretHasValue(value); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "assertWorkloadSecretValue failed")
+                return errors.Join(
+                        err,
+                        errors.New("assertWorkloadSecretValue failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret registration (sidecar) successful")
@@ -8127,7 +8309,7 @@ import (
         "fmt"
         "strings"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/io"
@@ -8142,7 +8324,10 @@ func setYAMLSecret(value, transform string) error <span class="cov0" title="0">{
 
         <span class="cov0" title="0">s, err := vsecm.Sentinel()
         if err != nil || s == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setYAMLSecret: Failed to get sentinel")
+                return errors.Join(
+                        err,
+                        errors.New("setYAMLSecret: Failed to get sentinel"),
+                )
         }</span>
 
         // Executing command within the sentinel pod to set the YAML secret with
@@ -8151,7 +8336,10 @@ func setYAMLSecret(value, transform string) error <span class="cov0" title="0">{
                 "--", "safe", "-w", "example", "-n", "default", "-s", value,
                 "-t", transform, "-f", "yaml")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setYAMLSecret: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("setYAMLSecret: Failed to exec kubectl"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -8166,7 +8354,10 @@ func SecretRegistrationYAMLFormat() error <span class="cov0" title="0">{
 
         err := setYAMLSecret(value, transform)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setYAMLSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("setYAMLSecret failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">expectedTransformed := `
@@ -8176,11 +8367,17 @@ USERNAME: '*root*'
         if err := assert.WorkloadSecretHasValue(
                 strings.TrimSpace(expectedTransformed),
         ); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "assertWorkloadSecretValue failed")
+                return errors.Join(
+                        err,
+                        errors.New("assertWorkloadSecretValue failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">if err := sentinel.DeleteSecret(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "deleteSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("deleteSecret failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret registration (YAML transformation) successful")
@@ -8206,7 +8403,7 @@ import (
         "strings"
         "time"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/assert"
         "github.com/vmware-tanzu/secrets-manager/ci/test/sentinel"
@@ -8221,7 +8418,10 @@ func SecretRegistrationYAMLFormatSidecar() error <span class="cov0" title="0">{
 
         // Simulate setting a YAML secret with transformation.
         if err := setYAMLSecret(value, transform); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "setYAMLSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("setYAMLSecret failed"),
+                )
         }</span>
 
         // Simulated transformed YAML as a string
@@ -8237,12 +8437,18 @@ USERNAME: '*root*'
         if err := assert.WorkloadSecretHasValue(
                 strings.TrimSpace(transformed),
         ); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "assertWorkloadSecretValue failed")
+                return errors.Join(
+                        err,
+                        errors.New("assertWorkloadSecretValue failed"),
+                )
         }</span>
 
         // Delete the secret as part of cleanup.
         <span class="cov0" title="0">if err := sentinel.DeleteSecret(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "deleteSecret failed")
+                return errors.Join(
+                        err,
+                        errors.New("deleteSecret failed"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("🟢   PASS: Secret registration (YAML transformation sidecar) successful")
@@ -8408,7 +8614,7 @@ import (
         "regexp"
         "strings"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/io"
         "github.com/vmware-tanzu/secrets-manager/ci/test/vsecm"
@@ -8418,13 +8624,19 @@ import (
 func DeleteSecret() error <span class="cov0" title="0">{
         sentinel, err := vsecm.Sentinel()
         if err != nil || sentinel == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "DeleteSecret: Failed to define sentinel")
+                return errors.Join(
+                        err,
+                        errors.New("deleteSecret: Failed to define sentinel"),
+                )
         }</span>
 
         <span class="cov0" title="0">_, err = io.Exec("kubectl", "exec", sentinel, "-n", "vsecm-system",
                 "--", "safe", "-w", "example", "-n", "default", "-d")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "DeleteSecret: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("deleteSecret: Failed to exec kubectl"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -8435,10 +8647,13 @@ func SetKubernetesSecretToTriggerInitContainer() error <span class="cov0" title=
         // Define the sentinel pod.
         sentinel, err := vsecm.Sentinel()
         if err != nil </span><span class="cov0" title="0">{
-                return fmt.Errorf("SetKubernetesSecretToTriggerInitContainer: Failed to define sentinel: %w", err)
+                return fmt.Errorf(
+                        "SetKubernetesSecretToTriggerInitContainer: "+
+                                "Failed to define sentinel: %w", err)
         }</span>
         <span class="cov0" title="0">if sentinel == "" </span><span class="cov0" title="0">{
-                return errors.New("SetKubernetesSecretToTriggerInitContainer: Failed to define sentinel")
+                return errors.New("SetKubernetesSecretToTriggerInitContainer: " +
+                        "Failed to define sentinel")
         }</span>
 
         // Construct the command to execute within the sentinel pod.
@@ -8450,12 +8665,17 @@ func SetKubernetesSecretToTriggerInitContainer() error <span class="cov0" title=
                 "-s", secretData, "-t", transformTemplate,
         )
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "SetKubernetesSecretToTriggerInitContainer: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("setKubernetesSecretToTriggerInitContainer:"+
+                                " Failed to exec kubectl"),
+                )
         }</span>
 
         // Wait for the workload to be ready.
         <span class="cov0" title="0">if err := wait.ForExampleWorkload(); err != nil </span><span class="cov0" title="0">{
-                return fmt.Errorf("set_kubernetes_secret: Failed to wait for workload readiness: %w", err)
+                return fmt.Errorf("set_kubernetes_secret:"+
+                        " Failed to wait for workload readiness: %w", err)
         }</span>
 
         <span class="cov0" title="0">fmt.Println("done: set_kubernetes_secret()")
@@ -8469,14 +8689,20 @@ func SetSecret(value string) error <span class="cov0" title="0">{
 
         <span class="cov0" title="0">sentinel, err := vsecm.Sentinel()
         if err != nil || sentinel == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "SetSecret: Failed to define sentinel")
+                return errors.Join(
+                        err,
+                        errors.New("setSecret: Failed to define sentinel"),
+                )
         }</span>
 
         // Executing command within the sentinel pod to set the secret.
         <span class="cov0" title="0">_, err = io.Exec("kubectl", "exec", sentinel, "-n", "vsecm-system",
                 "--", "safe", "-w", "example", "-n", "default", "-s", value)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "SetSecret: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("setSecret: Failed to exec kubectl"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -8489,14 +8715,20 @@ func SetEncryptedSecret(value string) error <span class="cov0" title="0">{
 
         <span class="cov0" title="0">sentinel, err := vsecm.Sentinel()
         if err != nil || sentinel == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "SetEncryptedSecret: Failed to define sentinel")
+                return errors.Join(
+                        err,
+                        errors.New("setEncryptedSecret: Failed to define sentinel"),
+                )
         }</span>
 
         // Execute the command to encrypt and set the secret.
         <span class="cov0" title="0">res, err := io.Exec("kubectl", "exec", sentinel, "-n", "vsecm-system",
                 "--", "safe", "-s", value, "-e")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "SetEncryptedSecret: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("setEncryptedSecret: Failed to exec kubectl"),
+                )
         }</span>
 
         <span class="cov0" title="0">if res == "" </span><span class="cov0" title="0">{
@@ -8517,7 +8749,10 @@ func SetEncryptedSecret(value string) error <span class="cov0" title="0">{
         <span class="cov0" title="0">_, err = io.Exec("kubectl", "exec", sentinel, "-n", "vsecm-system",
                 "--", "safe", "-w", "example", "-n", "default", "-s", out, "-e")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "SetEncryptedSecret: Failed to set encrypted secret")
+                return errors.Join(
+                        err,
+                        errors.New("setEncryptedSecret: Failed to set encrypted secret"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -8525,12 +8760,15 @@ func SetEncryptedSecret(value string) error <span class="cov0" title="0">{
 
 func SetJSONSecret(value, transform string) error <span class="cov0" title="0">{
         if value == "" || transform == "" </span><span class="cov0" title="0">{
-                return errors.New("SetJSONSecret: Value or transform is empty")
+                return errors.New("setJSONSecret: Value or transform is empty")
         }</span>
 
         <span class="cov0" title="0">sentinel, err := vsecm.Sentinel()
         if err != nil || sentinel == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "SetJSONSecret: Failed to define sentinel")
+                return errors.Join(
+                        err,
+                        errors.New("setJSONSecret: Failed to define sentinel"),
+                )
         }</span>
 
         // Executing command within the sentinel pod to set the JSON secret with transformation.
@@ -8538,7 +8776,10 @@ func SetJSONSecret(value, transform string) error <span class="cov0" title="0">{
                 "--", "safe", "-w", "example", "-n", "default",
                 "-s", value, "-t", transform, "-f", "json")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "SetJSONSecret: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("setJSONSecret: Failed to exec kubectl"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -8551,14 +8792,20 @@ func AppendSecret(value string) error <span class="cov0" title="0">{
 
         <span class="cov0" title="0">sentinel, err := vsecm.Sentinel()
         if err != nil || sentinel == "" </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "AppendSecret: Failed to define sentinel")
+                return errors.Join(
+                        err,
+                        errors.New("appendSecret: Failed to define sentinel"),
+                )
         }</span>
 
         // Executing command within the sentinel pod to append the secret.
         <span class="cov0" title="0">_, err = io.Exec("kubectl", "exec", sentinel, "-n", "vsecm-system",
                 "--", "safe", "-w", "example", "-n", "default", "-a", "-s", value)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "AppendSecret: Failed to exec kubectl")
+                return errors.Join(
+                        err,
+                        errors.New("appendSecret: Failed to exec kubectl"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -8580,7 +8827,7 @@ package state
 import (
         "fmt"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/io"
         "github.com/vmware-tanzu/secrets-manager/ci/test/vsecm"
@@ -8594,14 +8841,20 @@ func Cleanup() error <span class="cov0" title="0">{
         // Determine the sentinel pod.
         sentinel, err := vsecm.Sentinel()
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "cleanup: Failed to determine sentinel")
+                return errors.Join(
+                        err,
+                        errors.New("cleanup: Failed to determine sentinel"),
+                )
         }</span>
 
         // Execute command within the sentinel pod to delete the secret.
         <span class="cov0" title="0">_, err = io.Exec("kubectl", "exec",
                 sentinel, "-n", "vsecm-system", "--", "safe", "-w", "example", "-d")
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "cleanup: Failed to delete secret")
+                return errors.Join(
+                        err,
+                        errors.New("cleanup: Failed to delete secret"),
+                )
         }</span>
 
         // Check if the deployment exists before attempting to delete.
@@ -8611,13 +8864,19 @@ func Cleanup() error <span class="cov0" title="0">{
                         "kubectl", "delete", "deployment", "example", "-n", "default",
                 )
                 if err != nil </span><span class="cov0" title="0">{
-                        return errors.Wrap(err, "cleanup: Failed to delete deployment")
+                        return errors.Join(
+                                err,
+                                errors.New("cleanup: Failed to delete deployment"),
+                        )
                 }</span>
         }
 
         // Wait for the workload to be gone.
         <span class="cov0" title="0">if err := wait.ForExampleWorkloadDeletion(); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "cleanup: Failed to wait for workload deletion")
+                return errors.Join(
+                        err,
+                        errors.New("cleanup: Failed to wait for workload deletion"),
+                )
         }</span>
 
         <span class="cov0" title="0">fmt.Println("✨ All clean and shiny!")
@@ -8643,7 +8902,7 @@ import (
         "strings"
         "time"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/io"
 )
@@ -8706,7 +8965,7 @@ import (
         "fmt"
         "time"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/io"
 )
@@ -8719,8 +8978,9 @@ func ForExampleWorkloadDeletion() error <span class="cov0" title="0">{
                 "default", "--selector=app.kubernetes.io/name=example")
 
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "waitForExampleWorkloadDeletion: Failed to wait for deletion",
+                return errors.Join(
+                        err,
+                        errors.New("waitForExampleWorkloadDeletion: Failed to wait for deletion"),
                 )
         }</span>
 
@@ -8765,7 +9025,7 @@ package workload
 import (
         "strings"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/ci/test/io"
 )
@@ -8776,7 +9036,10 @@ func Example() (string, error) <span class="cov0" title="0">{
 
         output, err := io.Exec(cmd, args...)
         if err != nil </span><span class="cov0" title="0">{
-                return "", errors.Wrap(err, "Example: Failed to execute command")
+                return "", errors.Join(
+                        err,
+                        errors.New("example: Failed to execute command"),
+                )
         }</span>
 
         <span class="cov0" title="0">lines := strings.Split(output, "\n")
@@ -8787,7 +9050,7 @@ func Example() (string, error) <span class="cov0" title="0">{
                 }</span>
         }
 
-        <span class="cov0" title="0">return "", errors.New("Example: No workload matching 'example-' prefix found")</span>
+        <span class="cov0" title="0">return "", errors.New("example: No workload matching 'example-' prefix found")</span>
 }
 </pre>
 		
@@ -9333,7 +9596,7 @@ import (
         "encoding/hex"
         "fmt"
 
-        "github.com/pkg/errors"
+        "errors"
 )
 
 type Algorithm string
@@ -9398,8 +9661,10 @@ func generateAesSeed() (string, error) <span class="cov8" title="1">{
 
         _, err := reader(key)
         if err != nil </span><span class="cov8" title="1">{
-                return "", errors.Wrap(err,
-                        "generateAesSeed: failed to generate random key")
+                return "", errors.Join(
+                        err,
+                        errors.New("generateAesSeed: failed to generate random key"),
+                )
         }</span>
 
         <span class="cov8" title="1">return hex.EncodeToString(key), nil</span>
@@ -9428,8 +9693,8 @@ import (
         "os"
         "path"
 
+        "errors"
         "filippo.io/age"
-        "github.com/pkg/errors"
 
         "github.com/vmware-tanzu/secrets-manager/core/env"
 )
@@ -9485,13 +9750,17 @@ func DecryptBytesAge(data []byte) ([]byte, error) <span class="cov0" title="0">{
 
         identity, err := age.ParseX25519Identity(privateKey)
         if err != nil </span><span class="cov0" title="0">{
-                return []byte{}, errors.Wrap(
-                        err, "decryptBytes: failed to parse private key")
+                return []byte{}, errors.Join(
+                        err,
+                        errors.New("decryptBytes: failed to parse private key"),
+                )
         }</span>
 
         <span class="cov0" title="0">if len(data) == 0 </span><span class="cov0" title="0">{
-                return []byte{}, errors.Wrap(
-                        err, "decryptBytes: file on disk appears to be empty")
+                return []byte{}, errors.Join(
+                        err,
+                        errors.New("decryptBytes: file on disk appears to be empty"),
+                )
         }</span>
 
         <span class="cov0" title="0">out := &amp;bytes.Buffer{}
@@ -9499,13 +9768,17 @@ func DecryptBytesAge(data []byte) ([]byte, error) <span class="cov0" title="0">{
 
         r, err := age.Decrypt(f, identity)
         if err != nil </span><span class="cov0" title="0">{
-                return []byte{}, errors.Wrap(
-                        err, "decryptBytes: failed to open encrypted file")
+                return []byte{}, errors.Join(
+                        err,
+                        errors.New("decryptBytes: failed to open encrypted file"),
+                )
         }</span>
 
         <span class="cov0" title="0">if _, err := io.Copy(out, r); err != nil </span><span class="cov0" title="0">{
-                return []byte{}, errors.Wrap(
-                        err, "decryptBytes: failed to read encrypted file")
+                return []byte{}, errors.Join(
+                        err,
+                        errors.New("decryptBytes: failed to read encrypted file"),
+                )
         }</span>
 
         <span class="cov0" title="0">return out.Bytes(), nil</span>
@@ -9538,14 +9811,18 @@ func DecryptBytesAes(data []byte) ([]byte, error) <span class="cov0" title="0">{
 
         aesKeyDecoded, err := hex.DecodeString(aesKey)
         if err != nil </span><span class="cov0" title="0">{
-                return nil, errors.Wrap(err,
-                        "encryptToWriter: failed to decode AES key")
+                return nil, errors.Join(
+                        err,
+                        errors.New("encryptToWriter: failed to decode AES key"),
+                )
         }</span>
 
         <span class="cov0" title="0">block, err := aes.NewCipher(aesKeyDecoded)
         if err != nil </span><span class="cov0" title="0">{
-                return nil, errors.Wrap(err,
-                        "decryptBytes: failed to create AES cipher block")
+                return nil, errors.Join(
+                        err,
+                        errors.New("decryptBytes: failed to create AES cipher block"),
+                )
         }</span>
 
         // The IV is included in the beginning of the ciphertext.
@@ -9630,13 +9907,18 @@ func DecryptDataFromDisk(key string) ([]byte, error) <span class="cov0" title="0
         dataPath := path.Join(env.DataPathForSafe(), key+".age")
 
         if _, err := os.Stat(dataPath); os.IsNotExist(err) </span><span class="cov0" title="0">{
-                return nil, errors.Wrap(err,
-                        "decryptDataFromDisk: No file at: "+dataPath)
+                return nil, errors.Join(
+                        err,
+                        errors.New("decryptDataFromDisk: No file at: "+dataPath),
+                )
         }</span>
 
         <span class="cov0" title="0">data, err := os.ReadFile(dataPath)
         if err != nil </span><span class="cov0" title="0">{
-                return nil, errors.Wrap(err, "decryptDataFromDisk: Error reading file")
+                return nil, errors.Join(
+                        err,
+                        errors.New("decryptDataFromDisk: Error reading file"),
+                )
         }</span>
 
         <span class="cov0" title="0">if env.FipsCompliantModeForSafe() </span><span class="cov0" title="0">{
@@ -9671,8 +9953,8 @@ import (
         "math"
         "time"
 
+        "errors"
         "filippo.io/age"
-        "github.com/pkg/errors"
 
         "github.com/vmware-tanzu/secrets-manager/core/env"
 )
@@ -9729,14 +10011,18 @@ func EncryptToWriterAge(out io.Writer, data string) error <span class="cov0" tit
 
         <span class="cov0" title="0">recipient, err := age.ParseX25519Recipient(publicKey)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "encryptToWriterAge: failed to parse public key")
+                return errors.Join(
+                        err,
+                        errors.New("encryptToWriterAge: failed to parse public key"),
+                )
         }</span>
 
         <span class="cov0" title="0">wrappedWriter, err := age.Encrypt(out, recipient)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "encryptToWriterAge: failed to create encrypted file")
+                return errors.Join(
+                        err,
+                        errors.New("encryptToWriterAge: failed to create encrypted file"),
+                )
         }</span>
 
         <span class="cov0" title="0">defer func(w io.WriteCloser) </span><span class="cov0" title="0">{
@@ -9752,8 +10038,10 @@ func EncryptToWriterAge(out io.Writer, data string) error <span class="cov0" tit
         }(wrappedWriter)
 
         <span class="cov0" title="0">if _, err := io.WriteString(wrappedWriter, data); err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "encryptToWriterAge: failed to write to encrypted file")
+                return errors.Join(
+                        err,
+                        errors.New("encryptToWriterAge: failed to write to encrypted file"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -9806,13 +10094,18 @@ func EncryptToWriterAes(out io.Writer, data string) error <span class="cov0" tit
         }()
 
         <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "encryptToWriter: failed to decode AES key")
+                return errors.Join(
+                        err,
+                        errors.New("encryptToWriter: failed to decode AES key"),
+                )
         }</span>
 
         <span class="cov0" title="0">block, err := aes.NewCipher(aesKeyDecoded)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "encryptToWriter: failed to create AES cipher block")
+                return errors.Join(
+                        err,
+                        errors.New("encryptToWriter: failed to create AES cipher block"),
+                )
         }</span>
 
         <span class="cov0" title="0">totalSize := uint64(aes.BlockSize) + uint64(len(data))
@@ -9834,8 +10127,10 @@ func EncryptToWriterAes(out io.Writer, data string) error <span class="cov0" tit
 
         _, err = out.Write(ciphertext)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err,
-                        "encryptToWriter: failed to write to encrypted file")
+                return errors.Join(
+                        err,
+                        errors.New("encryptToWriter: failed to write to encrypted file"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -10166,7 +10461,7 @@ func parseLength(s string) (int, error) <span class="cov8" title="1">{
 
 package crypto
 
-import "github.com/pkg/errors"
+import "errors"
 
 // GenerateValue creates a string based on a template with embedded generator
 // expressions. The generator expressions specify character ranges and lengths
@@ -13025,7 +13320,7 @@ import (
         "context"
         "net/http"
 
-        "github.com/pkg/errors"
+        "errors"
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/svid/x509svid"
         "github.com/spiffe/go-spiffe/v2/workloadapi"
@@ -13067,7 +13362,10 @@ func IdFromRequest(r *http.Request) (*spiffeid.ID, error) <span class="cov8" tit
 
         <span class="cov8" title="1">id, err := x509svid.IDFromCert(tlsConnectionState.PeerCertificates[0])
         if err != nil </span><span class="cov0" title="0">{
-                return nil, errors.Wrap(err, "problem extracting svid")
+                return nil, errors.Join(
+                        err,
+                        errors.New("problem extracting svid"),
+                )
         }</span>
 
         <span class="cov8" title="1">return &amp;id, nil</span>
@@ -13892,11 +14190,11 @@ package sentry
 import (
         "context"
         "encoding/json"
+        "errors"
         "io"
         "net/http"
         "net/url"
 
-        "github.com/pkg/errors"
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
         "github.com/spiffe/go-spiffe/v2/workloadapi"
@@ -13936,9 +14234,13 @@ func Fetch() (reqres.SecretFetchResponse, error) <span class="cov0" title="0">{
                 ),
         )
         if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{}, errors.Wrap(
-                        err, "Fetch: failed getting SVID Bundle from the SPIFFE Workload API",
-                )
+                return reqres.SecretFetchResponse{},
+                        errors.Join(
+                                err,
+                                errors.New(
+                                        "fetch: failed getting SVID Bundle from the SPIFFE Workload API",
+                                ),
+                        )
         }</span>
 
         <span class="cov0" title="0">defer func(s *workloadapi.X509Source) </span><span class="cov0" title="0">{
@@ -13954,7 +14256,10 @@ func Fetch() (reqres.SecretFetchResponse, error) <span class="cov0" title="0">{
         <span class="cov0" title="0">svid, err := source.GetX509SVID()
         if err != nil </span><span class="cov0" title="0">{
                 return reqres.SecretFetchResponse{},
-                        errors.Wrap(err, "Fetch: error getting SVID from source")
+                        errors.Join(
+                                err,
+                                errors.New("fetch: error getting SVID from source"),
+                        )
         }</span>
 
         // Make sure that we are calling Safe from a workload that VSecM knows about.
@@ -13993,8 +14298,9 @@ func Fetch() (reqres.SecretFetchResponse, error) <span class="cov0" title="0">{
 
         r, err := client.Get(p)
         if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{}, errors.Wrap(
-                        err, "Fetch: problem connecting to VSecM Safe API endpoint",
+                return reqres.SecretFetchResponse{}, errors.Join(
+                        err,
+                        errors.New("fetch: problem connecting to VSecM Safe API endpoint"),
                 )
         }</span>
 
@@ -14017,16 +14323,20 @@ func Fetch() (reqres.SecretFetchResponse, error) <span class="cov0" title="0">{
 
         <span class="cov0" title="0">body, err := io.ReadAll(r.Body)
         if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{}, errors.Wrap(
-                        err, "unable to read the response body from VSecM Safe API endpoint",
+                return reqres.SecretFetchResponse{}, errors.Join(
+                        err,
+                        errors.New(
+                                "unable to read the response body from VSecM Safe API endpoint",
+                        ),
                 )
         }</span>
 
         <span class="cov0" title="0">var sfr reqres.SecretFetchResponse
         err = json.Unmarshal(body, &amp;sfr)
         if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{}, errors.Wrap(
-                        err, "unable to deserialize response",
+                return reqres.SecretFetchResponse{}, errors.Join(
+                        err,
+                        errors.New("unable to deserialize response"),
                 )
         }</span>
 
@@ -14050,7 +14360,7 @@ import (
         "bufio"
         "os"
 
-        "github.com/pkg/errors"
+        "errors"
 
         "github.com/vmware-tanzu/secrets-manager/core/env"
 )
@@ -14060,18 +14370,27 @@ func saveData(data string) error <span class="cov0" title="0">{
 
         f, err := os.Create(path)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "error saving data")
+                return errors.Join(
+                        err,
+                        errors.New("error saving data"),
+                )
         }</span>
 
         <span class="cov0" title="0">w := bufio.NewWriter(f)
         _, err = w.WriteString(data)
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "error saving data")
+                return errors.Join(
+                        err,
+                        errors.New("error saving data"),
+                )
         }</span>
 
         <span class="cov0" title="0">err = w.Flush()
         if err != nil </span><span class="cov0" title="0">{
-                return errors.Wrap(err, "error flushing writer")
+                return errors.Join(
+                        err,
+                        errors.New("error flushing writer"),
+                )
         }</span>
 
         <span class="cov0" title="0">return nil</span>
