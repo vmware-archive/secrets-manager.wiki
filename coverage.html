@@ -85,21 +85,21 @@
 				
 				<option value="file14">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/fetch/fetch.go (0.0%)</option>
 				
-				<option value="file15">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/extract/extract.go (0.0%)</option>
+				<option value="file15">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/keystone/keystone.go (0.0%)</option>
 				
-				<option value="file16">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/handle/response.go (0.0%)</option>
+				<option value="file16">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/extract/extract.go (0.0%)</option>
 				
-				<option value="file17">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/http/crypto.go (0.0%)</option>
+				<option value="file17">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/handle/response.go (0.0%)</option>
 				
-				<option value="file18">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/http/http.go (0.0%)</option>
+				<option value="file18">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/http/crypto.go (0.0%)</option>
 				
-				<option value="file19">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/json/json.go (0.0%)</option>
+				<option value="file19">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/http/http.go (0.0%)</option>
 				
-				<option value="file20">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/state/state.go (0.0%)</option>
+				<option value="file20">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/json/json.go (0.0%)</option>
 				
-				<option value="file21">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation/validation.go (0.0%)</option>
+				<option value="file21">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/state/state.go (0.0%)</option>
 				
-				<option value="file22">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/keystone/keystone.go (0.0%)</option>
+				<option value="file22">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/validation/validation.go (0.0%)</option>
 				
 				<option value="file23">github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/list/impl.go (0.0%)</option>
 				
@@ -1470,7 +1470,7 @@ import (
         "io"
         "net/http"
 
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/validation"
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state/secret/collection"
         "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
@@ -1624,8 +1624,8 @@ import (
         "net/http"
         "time"
 
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/extract"
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/handle"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/extract"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/handle"
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state/secret/collection"
         "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
@@ -1739,547 +1739,6 @@ func Fetch(
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
-package extract
-
-import (
-        "encoding/json"
-        "strings"
-
-        entity "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
-        "github.com/vmware-tanzu/secrets-manager/core/env"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-// WorkloadIDAndParts extracts the workload identifier and its constituent parts
-// from a SPIFFE ID string, based on a predefined prefix that is removed from
-// the SPIFFE ID.
-//
-// Parameters:
-//   - spiffeid (string): The SPIFFE ID string from which the workload
-//     identifier and parts are to be extracted.
-//
-// Returns:
-//   - (string, []string): The first return value is the workload identifier,
-//     which is essentially the first part of the SPIFFE ID after removing the
-//     prefix. The second return value is a slice of strings representing all
-//     parts of the SPIFFE ID after the prefix removal.
-func WorkloadIDAndParts(spiffeid string) (string, []string) <span class="cov0" title="0">{
-        tmp := strings.Replace(spiffeid, env.SpiffeIdPrefixForWorkload(), "", 1)
-        parts := strings.Split(tmp, "/")
-        if len(parts) &gt; 0 </span><span class="cov0" title="0">{
-                return parts[0], parts
-        }</span>
-        <span class="cov0" title="0">return "", nil</span>
-}
-
-// SecretValue determines the appropriate representation of a secret's value to
-// use, giving precedence to a transformed value over the raw values. This
-// function supports both current implementations and backward compatibility by
-// handling secrets with multiple values or transformed values.
-//
-// Parameters:
-//   - cid (string): Correlation ID for operation tracing and logging.
-//   - secret (*entity.SecretStored): A pointer to the secret entity from which
-//     the value is to be retrieved.
-//
-// Returns:
-//   - string: The selected representation of the secret's value. This could be
-//     the transformed value, a single raw value, a JSON-encoded string of
-//     multiple values, or an empty string in case of an error.
-func SecretValue(cid string, secret *entity.SecretStored) string <span class="cov0" title="0">{
-        if secret.ValueTransformed != "" </span><span class="cov0" title="0">{
-                log.TraceLn(&amp;cid, "Fetch: using transformed value")
-                return secret.ValueTransformed
-        }</span>
-
-        // This part is for backwards compatibility.
-        // It probably won't execute because `secret.ValueTransformed` will
-        // always be set.
-
-        <span class="cov0" title="0">log.TraceLn(&amp;cid, "Fetch: using raw value")
-
-        // If there is only one value, return it, instead of returning an array.
-        if len(secret.Values) == 1 </span><span class="cov0" title="0">{
-                return secret.Values[0]
-        }</span>
-
-        <span class="cov0" title="0">jsonData, err := json.Marshal(secret.Values)
-        if err != nil </span><span class="cov0" title="0">{
-                log.WarnLn(&amp;cid, "Fetch: Problem marshaling values", err.Error())
-        }</span> else<span class="cov0" title="0"> {
-                return string(jsonData)
-        }</span>
-
-        <span class="cov0" title="0">return ""</span>
-}
-</pre>
-		
-		<pre class="file" id="file16" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package handle
-
-import (
-        "encoding/json"
-        "io"
-        "net/http"
-
-        "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        reqres "github.com/vmware-tanzu/secrets-manager/core/entity/v1/reqres/safe"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-// BadSvidResponse logs an event for a bad SPIFFE ID and sends an HTTP 400 Bad
-// Request response. This function is typically invoked when the SPIFFE ID
-// provided in a request is invalid or malformed.
-//
-// Parameters:
-//   - cid (string): Correlation ID for operation tracing and logging.
-//   - w (http.ResponseWriter): The HTTP response writer to send back the
-//     response.
-//   - spiffeid (string): The SPIFFE ID that was determined to be invalid.
-//   - j (audit.JournalEntry): An audit journal entry for recording the event.
-func BadSvidResponse(
-        cid string, w http.ResponseWriter, spiffeid string,
-        j journal.Entry,
-) <span class="cov0" title="0">{
-        j.Event = event.BadSpiffeId
-        journal.Log(j)
-
-        log.DebugLn(&amp;cid, "Fetch: bad spiffeid", spiffeid)
-
-        w.WriteHeader(http.StatusBadRequest)
-        _, err := io.WriteString(w, "")
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Fetch: Problem sending response", err.Error())
-        }</span>
-}
-
-// BadPeerSvidResponse logs an event for a bad peer SPIFFE ID and sends an
-// HTTP 400 Bad Request response. This function is used when the peer SPIFFE ID
-// in a mutual TLS session is found to be invalid or unacceptable.
-//
-// Parameters:
-//   - cid (string): Correlation ID for operation tracing and logging.
-//   - w (http.ResponseWriter): The HTTP response writer to send back the
-//     response.
-// - spiffeid (string): The peer's SPIFFE ID that was found to be invalid.
-// - j (audit.JournalEntry): An audit journal entry for recording the event.
-func BadPeerSvidResponse(
-        cid string, w http.ResponseWriter,
-        spiffeid string, j journal.Entry,
-) <span class="cov0" title="0">{
-        j.Event = event.BadPeerSvid
-        journal.Log(j)
-
-        w.WriteHeader(http.StatusBadRequest)
-        _, err := io.WriteString(w, "")
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Fetch: Problem with spiffeid", spiffeid)
-        }</span>
-}
-
-// NoSecretResponse logs an event indicating that no secret was found and sends
-// an HTTP 404 Not Found response. This function is invoked when a request for
-// a secret results in no matching secret being available.
-//
-// Parameters:
-//   - cid (string): Correlation ID for operation tracing and logging.
-//   - w (http.ResponseWriter): The HTTP response writer to send back the
-//     response.
-//   - j (audit.JournalEntry): An audit journal entry for recording the event.
-func NoSecretResponse(
-        cid string, w http.ResponseWriter,
-        j journal.Entry,
-) <span class="cov0" title="0">{
-        j.Event = event.NoSecret
-        journal.Log(j)
-
-        w.WriteHeader(http.StatusNotFound)
-        _, err := io.WriteString(w, "")
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Fetch: Problem sending response", err.Error())
-        }</span>
-}
-
-// SuccessResponse logs a successful operation event and sends a structured
-// success response back to the client. It marshals and sends a secret fetch
-// response, indicating the successful retrieval of a secret.
-//
-// Parameters:
-//   - cid (string): Correlation ID for operation tracing and logging.
-//   - w (http.ResponseWriter): The HTTP response writer to send back the
-//     response.
-//   - j (audit.JournalEntry): An audit journal entry for recording the event.
-//   - sfr (reqres.SecretFetchResponse): The secret fetch response payload to be
-//     marshaled and sent.
-func SuccessResponse(cid string, w http.ResponseWriter,
-        j journal.Entry, sfr reqres.SecretFetchResponse) <span class="cov0" title="0">{
-        j.Event = event.Ok
-        journal.Log(j)
-
-        resp, err := json.Marshal(sfr)
-        if err != nil </span><span class="cov0" title="0">{
-                w.WriteHeader(http.StatusInternalServerError)
-                _, err2 := io.WriteString(w, "Problem unmarshalling response")
-                if err2 != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Fetch: Problem sending response", err2.Error())
-                }</span>
-                <span class="cov0" title="0">return</span>
-        }
-
-        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: before response")
-
-        _, err = io.WriteString(w, string(resp))
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Problem sending response", err.Error())
-        }</span>
-
-        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: after response")</span>
-}
-</pre>
-		
-		<pre class="file" id="file17" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package http
-
-import (
-        "io"
-        "net/http"
-
-        "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        "github.com/vmware-tanzu/secrets-manager/core/crypto"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-// SendEncryptedValue takes a plain text value and encrypts it. If the
-// encryption is successful, the encrypted value is written to the HTTP
-// response. In case of an error or if the input value is empty, it logs the
-// event, updates the HTTP response status accordingly, and may log additional
-// errors encountered when sending the HTTP response.
-//
-// Parameters:
-//   - cid (string): Correlation ID for tracing the operation through logs.
-//   - value (string): The plain text value to be encrypted.
-//   - j (audit.JournalEntry): An audit journal entry for recording the event.
-//   - w (http.ResponseWriter): The HTTP response writer to send back the
-//     encrypted value or errors.
-func SendEncryptedValue(cid string, value string, j journal.Entry,
-        w http.ResponseWriter) <span class="cov0" title="0">{
-        if value == "" </span><span class="cov0" title="0">{
-                j.Event = event.NoValue
-                journal.Log(j)
-
-                w.WriteHeader(http.StatusBadRequest)
-                _, err := io.WriteString(w, "")
-
-                if err != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
-                }</span>
-
-                <span class="cov0" title="0">return</span>
-        }
-
-        <span class="cov0" title="0">encrypted, err := crypto.EncryptValue(value)
-        if err != nil </span><span class="cov0" title="0">{
-                j.Event = event.EncryptionFailed
-                journal.Log(j)
-
-                w.WriteHeader(http.StatusInternalServerError)
-                _, err := io.WriteString(w, "")
-                if err != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
-                }</span>
-
-                <span class="cov0" title="0">return</span>
-        }
-
-        <span class="cov0" title="0">_, err = io.WriteString(w, encrypted)
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
-        }</span>
-        <span class="cov0" title="0">return</span>
-}
-</pre>
-		
-		<pre class="file" id="file18" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package http
-
-import (
-        "io"
-        "net/http"
-
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-// ReadBody reads the body from an HTTP request and returns it as a byte slice.
-// If there is an error reading the body, it returns the error.
-//
-// The function takes the following parameters:
-//   - cid: A string representing the correlation ID for logging purposes.
-//   - r: A pointer to an http.Request from which the body is to be read.
-//
-// It returns:
-//   - A byte slice containing the body of the request.
-//   - An error if there was an issue reading the body or closing the request body.
-//
-// Example usage:
-//
-//        body, err := ReadBody(cid, request)
-//        if err != nil {
-//          log.Error("Failed to read body:", err)
-//          // Handle error
-//        }
-//        // Use body
-func ReadBody(cid string, r *http.Request) ([]byte, error) <span class="cov0" title="0">{
-        body, err := io.ReadAll(r.Body)
-        if err != nil </span><span class="cov0" title="0">{
-                return nil, err
-        }</span>
-
-        <span class="cov0" title="0">defer func(b io.ReadCloser) </span><span class="cov0" title="0">{
-                if b == nil </span><span class="cov0" title="0">{
-                        return
-                }</span>
-                <span class="cov0" title="0">err := b.Close()
-                if err != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "ReadBody: Problem closing body", err.Error())
-                }</span>
-        }(r.Body)
-
-        <span class="cov0" title="0">return body, nil</span>
-}
-</pre>
-		
-		<pre class="file" id="file19" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package json
-
-import (
-        "encoding/json"
-        reqres "github.com/vmware-tanzu/secrets-manager/core/entity/v1/reqres/safe"
-)
-
-// UnmarshalSecretUpsertRequest takes a JSON-encoded request body and attempts
-// to unmarshal it into a SecretUpsertRequest struct. It handles JSON
-// unmarshalling errors by logging, responding with an HTTP error, and returning
-// nil. This function is typically used in HTTP server handlers to process
-// incoming requests for secret upsert operations.
-//
-// Parameters:
-//   - body ([]byte): The JSON-encoded request body to be unmarshalled.
-//
-// Returns:
-//   - *reqres.SecretUpsertRequest: A pointer to the unmarshalled
-//     SecretUpsertRequest struct, or nil if unmarshalling fails.
-//   - error: An error if unmarshalling fails.
-func UnmarshalSecretUpsertRequest(
-        body []byte,
-) (*reqres.SecretUpsertRequest, error) <span class="cov0" title="0">{
-        var sr reqres.SecretUpsertRequest
-
-        if err := json.Unmarshal(body, &amp;sr); err != nil </span><span class="cov0" title="0">{
-                return nil, err
-        }</span>
-
-        <span class="cov0" title="0">return &amp;sr, nil</span>
-}
-
-// UnmarshalKeyInputRequest takes a JSON-encoded request body and attempts to
-// unmarshal it into a KeyInputRequest struct. Similar to
-// UnmarshalSecretUpsertRequest, it deals with JSON unmarshalling errors by
-// logging, issuing an HTTP error response, and returning nil. This function is
-// utilized within HTTP server handlers to parse incoming requests for key input
-// operations.
-//
-// Parameters:
-//   - body ([]byte): The JSON-encoded request body to be unmarshalled.
-//
-// Returns:
-//   - *reqres.KeyInputRequest: A pointer to the unmarshalled KeyInputRequest
-//     struct, or nil if unmarshalling fails.
-//   - error: An error if unmarshalling fails.
-func UnmarshalKeyInputRequest(body []byte) (*reqres.KeyInputRequest, error) <span class="cov0" title="0">{
-        var sr reqres.KeyInputRequest
-
-        err := json.Unmarshal(body, &amp;sr)
-        if err != nil </span><span class="cov0" title="0">{
-                return nil, err
-        }</span>
-
-        <span class="cov0" title="0">return &amp;sr, nil</span>
-}
-</pre>
-		
-		<pre class="file" id="file20" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package state
-
-import (
-        "io"
-        "net/http"
-
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state/secret/collection"
-        "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        entity "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-)
-
-// Upsert handles the insertion or update of a secret in the application's
-// state. It supports appending values to existing secrets and logs the
-// completion of the operation. If specified, it also sends an HTTP response
-// indicating success.
-//
-// Parameters:
-//   - secretToStore (entity.SecretStored): The secret entity to be inserted or
-//     updated.
-//   - appendValue (bool): A flag indicating whether to append the value to an
-//     existing secret (if true) or overwrite the existing secret (if false).
-//   - workloadId (string): The identifier of the workload associated with the
-//     secret operation, used for logging purposes.
-//   - cid (string): Correlation ID for operation tracing and logging.
-//   - j (audit.JournalEntry): An audit journal entry for recording the event.
-//   - w (http.ResponseWriter): The HTTP response writer to send back the
-//     operation's outcome.
-func Upsert(secretToStore entity.SecretStored,
-        appendValue bool, workloadId string, cid string,
-        j journal.Entry, w http.ResponseWriter,
-) <span class="cov0" title="0">{
-        collection.UpsertSecret(secretToStore, appendValue)
-        log.DebugLn(&amp;cid, "Secret:UpsertEnd: workloadId", workloadId)
-
-        j.Event = event.Ok
-        journal.Log(j)
-
-        _, err := io.WriteString(w, "OK")
-        if err != nil </span><span class="cov0" title="0">{
-                log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
-        }</span>
-}
-</pre>
-		
-		<pre class="file" id="file21" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package validation
-
-import (
-        "io"
-        "net/http"
-
-        "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
-        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-        "github.com/vmware-tanzu/secrets-manager/core/validation"
-)
-
-// IsSentinel evaluates if a given SPIFFE ID corresponds to a VSecM Sentinel
-// entity. It logs the operation and, if the SPIFFE ID is not recognized as
-// VSecM Sentinel, logs an error event and sends an HTTP bad request response.
-//
-// Parameters:
-//   - j: An instance of journal.Entry which is an audit log.
-//   - cid: A string representing the correlation ID for the operation, used
-//     primarily for logging.
-//   - spiffeid: A string representing the SPIFFE ID to be validated against
-//     sentinel conditions.
-//
-// Returns:
-//   - bool: Returns true if the SPIFFE ID is a sentinel, otherwise false.
-//   - func(http.ResponseWriter): Returns an HTTP handler function. If the
-//     SPIFFE ID represents VSecM Sentinel, the handler is a no-op.
-//     If the SPIFFE ID is not for VSecM Sentinel, it returns a handler that
-//     responds with HTTP 400 Bad Request and logs the error if the response
-//     writing fails.
-//
-// Note:
-// This function should be used in scenarios where SPIFFE ID validation is
-// critical for further processing steps, and appropriate HTTP response behavior
-// needs to be enforced based on the validation results.
-func IsSentinel(
-        j journal.Entry, cid string, spiffeid string,
-) (bool, func(http.ResponseWriter)) <span class="cov0" title="0">{
-        journal.Log(j)
-
-        if validation.IsSentinel(spiffeid) </span><span class="cov0" title="0">{
-                return true, func(writer http.ResponseWriter) </span>{<span class="cov0" title="0">}</span>
-        }
-
-        <span class="cov0" title="0">j.Event = event.BadSpiffeId
-        journal.Log(j)
-
-        var responder = func(w http.ResponseWriter) </span><span class="cov0" title="0">{
-                w.WriteHeader(http.StatusBadRequest)
-                _, err := io.WriteString(w, "")
-                if err != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Fetch: Problem sending response", err.Error())
-                }</span>
-        }
-
-        <span class="cov0" title="0">return false, responder</span>
-}
-</pre>
-		
-		<pre class="file" id="file22" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
 package keystone
 
 import (
@@ -2288,7 +1747,7 @@ import (
         "net/http"
         "strings"
 
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/validation"
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state/secret/collection"
         "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
@@ -2453,6 +1912,547 @@ func Status(
 }
 </pre>
 		
+		<pre class="file" id="file16" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package extract
+
+import (
+        "encoding/json"
+        "strings"
+
+        entity "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
+        "github.com/vmware-tanzu/secrets-manager/core/env"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+// WorkloadIDAndParts extracts the workload identifier and its constituent parts
+// from a SPIFFE ID string, based on a predefined prefix that is removed from
+// the SPIFFE ID.
+//
+// Parameters:
+//   - spiffeid (string): The SPIFFE ID string from which the workload
+//     identifier and parts are to be extracted.
+//
+// Returns:
+//   - (string, []string): The first return value is the workload identifier,
+//     which is essentially the first part of the SPIFFE ID after removing the
+//     prefix. The second return value is a slice of strings representing all
+//     parts of the SPIFFE ID after the prefix removal.
+func WorkloadIDAndParts(spiffeid string) (string, []string) <span class="cov0" title="0">{
+        tmp := strings.Replace(spiffeid, env.SpiffeIdPrefixForWorkload(), "", 1)
+        parts := strings.Split(tmp, "/")
+        if len(parts) &gt; 0 </span><span class="cov0" title="0">{
+                return parts[0], parts
+        }</span>
+        <span class="cov0" title="0">return "", nil</span>
+}
+
+// SecretValue determines the appropriate representation of a secret's value to
+// use, giving precedence to a transformed value over the raw values. This
+// function supports both current implementations and backward compatibility by
+// handling secrets with multiple values or transformed values.
+//
+// Parameters:
+//   - cid (string): Correlation ID for operation tracing and logging.
+//   - secret (*entity.SecretStored): A pointer to the secret entity from which
+//     the value is to be retrieved.
+//
+// Returns:
+//   - string: The selected representation of the secret's value. This could be
+//     the transformed value, a single raw value, a JSON-encoded string of
+//     multiple values, or an empty string in case of an error.
+func SecretValue(cid string, secret *entity.SecretStored) string <span class="cov0" title="0">{
+        if secret.ValueTransformed != "" </span><span class="cov0" title="0">{
+                log.TraceLn(&amp;cid, "Fetch: using transformed value")
+                return secret.ValueTransformed
+        }</span>
+
+        // This part is for backwards compatibility.
+        // It probably won't execute because `secret.ValueTransformed` will
+        // always be set.
+
+        <span class="cov0" title="0">log.TraceLn(&amp;cid, "Fetch: using raw value")
+
+        // If there is only one value, return it, instead of returning an array.
+        if len(secret.Values) == 1 </span><span class="cov0" title="0">{
+                return secret.Values[0]
+        }</span>
+
+        <span class="cov0" title="0">jsonData, err := json.Marshal(secret.Values)
+        if err != nil </span><span class="cov0" title="0">{
+                log.WarnLn(&amp;cid, "Fetch: Problem marshaling values", err.Error())
+        }</span> else<span class="cov0" title="0"> {
+                return string(jsonData)
+        }</span>
+
+        <span class="cov0" title="0">return ""</span>
+}
+</pre>
+		
+		<pre class="file" id="file17" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package handle
+
+import (
+        "encoding/json"
+        "io"
+        "net/http"
+
+        "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        reqres "github.com/vmware-tanzu/secrets-manager/core/entity/v1/reqres/safe"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+// BadSvidResponse logs an event for a bad SPIFFE ID and sends an HTTP 400 Bad
+// Request response. This function is typically invoked when the SPIFFE ID
+// provided in a request is invalid or malformed.
+//
+// Parameters:
+//   - cid (string): Correlation ID for operation tracing and logging.
+//   - w (http.ResponseWriter): The HTTP response writer to send back the
+//     response.
+//   - spiffeid (string): The SPIFFE ID that was determined to be invalid.
+//   - j (audit.JournalEntry): An audit journal entry for recording the event.
+func BadSvidResponse(
+        cid string, w http.ResponseWriter, spiffeid string,
+        j journal.Entry,
+) <span class="cov0" title="0">{
+        j.Event = event.BadSpiffeId
+        journal.Log(j)
+
+        log.DebugLn(&amp;cid, "Fetch: bad spiffeid", spiffeid)
+
+        w.WriteHeader(http.StatusBadRequest)
+        _, err := io.WriteString(w, "")
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Fetch: Problem sending response", err.Error())
+        }</span>
+}
+
+// BadPeerSvidResponse logs an event for a bad peer SPIFFE ID and sends an
+// HTTP 400 Bad Request response. This function is used when the peer SPIFFE ID
+// in a mutual TLS session is found to be invalid or unacceptable.
+//
+// Parameters:
+//   - cid (string): Correlation ID for operation tracing and logging.
+//   - w (http.ResponseWriter): The HTTP response writer to send back the
+//     response.
+// - spiffeid (string): The peer's SPIFFE ID that was found to be invalid.
+// - j (audit.JournalEntry): An audit journal entry for recording the event.
+func BadPeerSvidResponse(
+        cid string, w http.ResponseWriter,
+        spiffeid string, j journal.Entry,
+) <span class="cov0" title="0">{
+        j.Event = event.BadPeerSvid
+        journal.Log(j)
+
+        w.WriteHeader(http.StatusBadRequest)
+        _, err := io.WriteString(w, "")
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Fetch: Problem with spiffeid", spiffeid)
+        }</span>
+}
+
+// NoSecretResponse logs an event indicating that no secret was found and sends
+// an HTTP 404 Not Found response. This function is invoked when a request for
+// a secret results in no matching secret being available.
+//
+// Parameters:
+//   - cid (string): Correlation ID for operation tracing and logging.
+//   - w (http.ResponseWriter): The HTTP response writer to send back the
+//     response.
+//   - j (audit.JournalEntry): An audit journal entry for recording the event.
+func NoSecretResponse(
+        cid string, w http.ResponseWriter,
+        j journal.Entry,
+) <span class="cov0" title="0">{
+        j.Event = event.NoSecret
+        journal.Log(j)
+
+        w.WriteHeader(http.StatusNotFound)
+        _, err := io.WriteString(w, "")
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Fetch: Problem sending response", err.Error())
+        }</span>
+}
+
+// SuccessResponse logs a successful operation event and sends a structured
+// success response back to the client. It marshals and sends a secret fetch
+// response, indicating the successful retrieval of a secret.
+//
+// Parameters:
+//   - cid (string): Correlation ID for operation tracing and logging.
+//   - w (http.ResponseWriter): The HTTP response writer to send back the
+//     response.
+//   - j (audit.JournalEntry): An audit journal entry for recording the event.
+//   - sfr (reqres.SecretFetchResponse): The secret fetch response payload to be
+//     marshaled and sent.
+func SuccessResponse(cid string, w http.ResponseWriter,
+        j journal.Entry, sfr reqres.SecretFetchResponse) <span class="cov0" title="0">{
+        j.Event = event.Ok
+        journal.Log(j)
+
+        resp, err := json.Marshal(sfr)
+        if err != nil </span><span class="cov0" title="0">{
+                w.WriteHeader(http.StatusInternalServerError)
+                _, err2 := io.WriteString(w, "Problem unmarshalling response")
+                if err2 != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Fetch: Problem sending response", err2.Error())
+                }</span>
+                <span class="cov0" title="0">return</span>
+        }
+
+        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: before response")
+
+        _, err = io.WriteString(w, string(resp))
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Problem sending response", err.Error())
+        }</span>
+
+        <span class="cov0" title="0">log.DebugLn(&amp;cid, "Fetch: after response")</span>
+}
+</pre>
+		
+		<pre class="file" id="file18" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package http
+
+import (
+        "io"
+        "net/http"
+
+        "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        "github.com/vmware-tanzu/secrets-manager/core/crypto"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+// SendEncryptedValue takes a plain text value and encrypts it. If the
+// encryption is successful, the encrypted value is written to the HTTP
+// response. In case of an error or if the input value is empty, it logs the
+// event, updates the HTTP response status accordingly, and may log additional
+// errors encountered when sending the HTTP response.
+//
+// Parameters:
+//   - cid (string): Correlation ID for tracing the operation through logs.
+//   - value (string): The plain text value to be encrypted.
+//   - j (audit.JournalEntry): An audit journal entry for recording the event.
+//   - w (http.ResponseWriter): The HTTP response writer to send back the
+//     encrypted value or errors.
+func SendEncryptedValue(cid string, value string, j journal.Entry,
+        w http.ResponseWriter) <span class="cov0" title="0">{
+        if value == "" </span><span class="cov0" title="0">{
+                j.Event = event.NoValue
+                journal.Log(j)
+
+                w.WriteHeader(http.StatusBadRequest)
+                _, err := io.WriteString(w, "")
+
+                if err != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
+                }</span>
+
+                <span class="cov0" title="0">return</span>
+        }
+
+        <span class="cov0" title="0">encrypted, err := crypto.EncryptValue(value)
+        if err != nil </span><span class="cov0" title="0">{
+                j.Event = event.EncryptionFailed
+                journal.Log(j)
+
+                w.WriteHeader(http.StatusInternalServerError)
+                _, err := io.WriteString(w, "")
+                if err != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
+                }</span>
+
+                <span class="cov0" title="0">return</span>
+        }
+
+        <span class="cov0" title="0">_, err = io.WriteString(w, encrypted)
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
+        }</span>
+        <span class="cov0" title="0">return</span>
+}
+</pre>
+		
+		<pre class="file" id="file19" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package http
+
+import (
+        "io"
+        "net/http"
+
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+// ReadBody reads the body from an HTTP request and returns it as a byte slice.
+// If there is an error reading the body, it returns the error.
+//
+// The function takes the following parameters:
+//   - cid: A string representing the correlation ID for logging purposes.
+//   - r: A pointer to an http.Request from which the body is to be read.
+//
+// It returns:
+//   - A byte slice containing the body of the request.
+//   - An error if there was an issue reading the body or closing the request body.
+//
+// Example usage:
+//
+//        body, err := ReadBody(cid, request)
+//        if err != nil {
+//          log.Error("Failed to read body:", err)
+//          // Handle error
+//        }
+//        // Use body
+func ReadBody(cid string, r *http.Request) ([]byte, error) <span class="cov0" title="0">{
+        body, err := io.ReadAll(r.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">defer func(b io.ReadCloser) </span><span class="cov0" title="0">{
+                if b == nil </span><span class="cov0" title="0">{
+                        return
+                }</span>
+                <span class="cov0" title="0">err := b.Close()
+                if err != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "ReadBody: Problem closing body", err.Error())
+                }</span>
+        }(r.Body)
+
+        <span class="cov0" title="0">return body, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file20" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package json
+
+import (
+        "encoding/json"
+        reqres "github.com/vmware-tanzu/secrets-manager/core/entity/v1/reqres/safe"
+)
+
+// UnmarshalSecretUpsertRequest takes a JSON-encoded request body and attempts
+// to unmarshal it into a SecretUpsertRequest struct. It handles JSON
+// unmarshalling errors by logging, responding with an HTTP error, and returning
+// nil. This function is typically used in HTTP server handlers to process
+// incoming requests for secret upsert operations.
+//
+// Parameters:
+//   - body ([]byte): The JSON-encoded request body to be unmarshalled.
+//
+// Returns:
+//   - *reqres.SecretUpsertRequest: A pointer to the unmarshalled
+//     SecretUpsertRequest struct, or nil if unmarshalling fails.
+//   - error: An error if unmarshalling fails.
+func UnmarshalSecretUpsertRequest(
+        body []byte,
+) (*reqres.SecretUpsertRequest, error) <span class="cov0" title="0">{
+        var sr reqres.SecretUpsertRequest
+
+        if err := json.Unmarshal(body, &amp;sr); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">return &amp;sr, nil</span>
+}
+
+// UnmarshalKeyInputRequest takes a JSON-encoded request body and attempts to
+// unmarshal it into a KeyInputRequest struct. Similar to
+// UnmarshalSecretUpsertRequest, it deals with JSON unmarshalling errors by
+// logging, issuing an HTTP error response, and returning nil. This function is
+// utilized within HTTP server handlers to parse incoming requests for key input
+// operations.
+//
+// Parameters:
+//   - body ([]byte): The JSON-encoded request body to be unmarshalled.
+//
+// Returns:
+//   - *reqres.KeyInputRequest: A pointer to the unmarshalled KeyInputRequest
+//     struct, or nil if unmarshalling fails.
+//   - error: An error if unmarshalling fails.
+func UnmarshalKeyInputRequest(body []byte) (*reqres.KeyInputRequest, error) <span class="cov0" title="0">{
+        var sr reqres.KeyInputRequest
+
+        err := json.Unmarshal(body, &amp;sr)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">return &amp;sr, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file21" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package state
+
+import (
+        "io"
+        "net/http"
+
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state/secret/collection"
+        "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        entity "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+)
+
+// Upsert handles the insertion or update of a secret in the application's
+// state. It supports appending values to existing secrets and logs the
+// completion of the operation. If specified, it also sends an HTTP response
+// indicating success.
+//
+// Parameters:
+//   - secretToStore (entity.SecretStored): The secret entity to be inserted or
+//     updated.
+//   - appendValue (bool): A flag indicating whether to append the value to an
+//     existing secret (if true) or overwrite the existing secret (if false).
+//   - workloadId (string): The identifier of the workload associated with the
+//     secret operation, used for logging purposes.
+//   - cid (string): Correlation ID for operation tracing and logging.
+//   - j (audit.JournalEntry): An audit journal entry for recording the event.
+//   - w (http.ResponseWriter): The HTTP response writer to send back the
+//     operation's outcome.
+func Upsert(secretToStore entity.SecretStored,
+        appendValue bool, workloadId string, cid string,
+        j journal.Entry, w http.ResponseWriter,
+) <span class="cov0" title="0">{
+        collection.UpsertSecret(secretToStore, appendValue)
+        log.DebugLn(&amp;cid, "Secret:UpsertEnd: workloadId", workloadId)
+
+        j.Event = event.Ok
+        journal.Log(j)
+
+        _, err := io.WriteString(w, "OK")
+        if err != nil </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;cid, "Secret: Problem sending response", err.Error())
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file22" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package validation
+
+import (
+        "io"
+        "net/http"
+
+        "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
+        event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
+        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+        "github.com/vmware-tanzu/secrets-manager/core/validation"
+)
+
+// IsSentinel evaluates if a given SPIFFE ID corresponds to a VSecM Sentinel
+// entity. It logs the operation and, if the SPIFFE ID is not recognized as
+// VSecM Sentinel, logs an error event and sends an HTTP bad request response.
+//
+// Parameters:
+//   - j: An instance of journal.Entry which is an audit log.
+//   - cid: A string representing the correlation ID for the operation, used
+//     primarily for logging.
+//   - spiffeid: A string representing the SPIFFE ID to be validated against
+//     sentinel conditions.
+//
+// Returns:
+//   - bool: Returns true if the SPIFFE ID is a sentinel, otherwise false.
+//   - func(http.ResponseWriter): Returns an HTTP handler function. If the
+//     SPIFFE ID represents VSecM Sentinel, the handler is a no-op.
+//     If the SPIFFE ID is not for VSecM Sentinel, it returns a handler that
+//     responds with HTTP 400 Bad Request and logs the error if the response
+//     writing fails.
+//
+// Note:
+// This function should be used in scenarios where SPIFFE ID validation is
+// critical for further processing steps, and appropriate HTTP response behavior
+// needs to be enforced based on the validation results.
+func IsSentinel(
+        j journal.Entry, cid string, spiffeid string,
+) (bool, func(http.ResponseWriter)) <span class="cov0" title="0">{
+        journal.Log(j)
+
+        if validation.IsSentinel(spiffeid) </span><span class="cov0" title="0">{
+                return true, func(writer http.ResponseWriter) </span>{<span class="cov0" title="0">}</span>
+        }
+
+        <span class="cov0" title="0">j.Event = event.BadSpiffeId
+        journal.Log(j)
+
+        var responder = func(w http.ResponseWriter) </span><span class="cov0" title="0">{
+                w.WriteHeader(http.StatusBadRequest)
+                _, err := io.WriteString(w, "")
+                if err != nil </span><span class="cov0" title="0">{
+                        log.InfoLn(&amp;cid, "Fetch: Problem sending response", err.Error())
+                }</span>
+        }
+
+        <span class="cov0" title="0">return false, responder</span>
+}
+</pre>
+		
 		<pre class="file" id="file23" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
@@ -2471,7 +2471,7 @@ import (
         "net/http"
         "strings"
 
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/validation"
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/state/secret/collection"
         "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
@@ -2671,9 +2671,9 @@ import (
         "strings"
 
         "github.com/vmware-tanzu/secrets-manager/app/safe/internal/bootstrap"
-        httq "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/http"
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/json"
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation"
+        httq "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/http"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/json"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/validation"
         "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
         "github.com/vmware-tanzu/secrets-manager/core/crypto"
@@ -2800,10 +2800,10 @@ import (
         "net/http"
         "time"
 
-        httq "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/http"
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/json"
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/state"
-        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/internal/validation"
+        httq "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/http"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/json"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/state"
+        "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/lib/validation"
         "github.com/vmware-tanzu/secrets-manager/core/audit/journal"
         event "github.com/vmware-tanzu/secrets-manager/core/audit/state"
         "github.com/vmware-tanzu/secrets-manager/core/crypto"
