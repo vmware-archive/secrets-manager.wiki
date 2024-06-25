@@ -313,7 +313,7 @@
 				
 				<option value="file128">github.com/vmware-tanzu/secrets-manager/core/env/spiffe.go (100.0%)</option>
 				
-				<option value="file129">github.com/vmware-tanzu/secrets-manager/core/env/spiffeid.go (100.0%)</option>
+				<option value="file129">github.com/vmware-tanzu/secrets-manager/core/env/spiffeid.go (75.0%)</option>
 				
 				<option value="file130">github.com/vmware-tanzu/secrets-manager/core/env/store.go (100.0%)</option>
 				
@@ -359,7 +359,7 @@
 				
 				<option value="file151">github.com/vmware-tanzu/secrets-manager/core/template/template.go (90.9%)</option>
 				
-				<option value="file152">github.com/vmware-tanzu/secrets-manager/core/validation/validation.go (45.5%)</option>
+				<option value="file152">github.com/vmware-tanzu/secrets-manager/core/validation/validation.go (46.3%)</option>
 				
 				<option value="file153">github.com/vmware-tanzu/secrets-manager/examples/multiple_secrets/busywait/main.go (0.0%)</option>
 				
@@ -976,7 +976,7 @@ func AcquireSource(
         if !validation.IsSafe(svidId.String()) </span><span class="cov0" title="0">{
                 log.FatalLn(
                         cid,
-                        "SpiffeId check: I don't know you, and it's crazy:",
+                        "SpiffeId check: Safe:bootstrap: I don't know you, and it's crazy:",
                         svidId.String(),
                 )
                 return nil
@@ -1398,29 +1398,48 @@ type handler func(string, *http.Request, http.ResponseWriter)
 
 func factory(p, m string) handler <span class="cov0" title="0">{
         switch </span>{
+        // Route to fetch the Keystone status.
+        // The status can be "pending" or "ready".
         case m == http.MethodGet &amp;&amp; p == url.SentinelKeystone:<span class="cov0" title="0">
                 return routeKeystone.Status</span>
+
+        // Route to return the secrets list. The values of the
+        // secrets are encrypted.
         case m == http.MethodGet &amp;&amp; p == url.SentinelSecretsWithReveal:<span class="cov0" title="0">
                 return routeList.Encrypted</span>
+
+        // Route to return the secrets list. This route only displays names
+        // and metadata of the secrets. The values will not be provided.
+        case m == http.MethodGet &amp;&amp; p == url.SentinelSecrets:<span class="cov0" title="0">
+                return routeList.Masked</span>
+
+        // Route to upsert a secret.
         case m == http.MethodPost &amp;&amp; p == url.SentinelSecrets:<span class="cov0" title="0">
                 return routeSecret.Secret</span>
+
         // Route to delete secrets from VSecM Safe.
         // Only VSecM Sentinel is allowed to call this API endpoint.
         // Calling it from anywhere else will error out.
         case m == http.MethodDelete &amp;&amp; p == url.SentinelSecrets:<span class="cov0" title="0">
                 return routeDelete.Delete</span>
+
         // Route to define the root key.
         // Only VSecM Sentinel is allowed to call this API endpoint.
         case m == http.MethodPost &amp;&amp; p == url.SentinelKeys:<span class="cov0" title="0">
                 return routeReceive.Keys</span>
+
         // Route to fetch secrets.
         // Only a VSecM-nominated workload is allowed to
         // call this API endpoint. Calling it from anywhere else will
         // error out.
         case m == http.MethodGet &amp;&amp; p == url.WorkloadSecrets:<span class="cov0" title="0">
                 return routeFetch.Fetch</span>
+
+        // Route to post secrets from the workload.
         case m == http.MethodPost &amp;&amp; p == url.WorkloadSecrets:<span class="cov0" title="0">
                 panic("routeWorkloadPostSecrets not implemented")</span>
+
+        // Fallback route.
         default:<span class="cov0" title="0">
                 return routeFallback.Fallback</span>
         }
@@ -1447,12 +1466,10 @@ package extract
 
 import (
         "encoding/json"
-        "strings"
-
-        "github.com/vmware-tanzu/secrets-manager/core/constants/symbol"
         entity "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+        "regexp"
 )
 
 // WorkloadIDAndParts extracts the workload identifier and its constituent parts
@@ -1469,11 +1486,18 @@ import (
 //     prefix. The second return value is a slice of strings representing all
 //     parts of the SPIFFE ID after the prefix removal.
 func WorkloadIDAndParts(spiffeid string) (string, []string) <span class="cov0" title="0">{
-        tmp := strings.Replace(spiffeid, env.SpiffeIdPrefixForWorkload(), "", 1)
-        parts := strings.Split(tmp, symbol.PathSeparator)
-        if len(parts) &gt; 0 </span><span class="cov0" title="0">{
-                return parts[0], parts
+        re := env.NameRegExpForWorkload()
+        if re == "" </span><span class="cov0" title="0">{
+                return "", nil
         }</span>
+        <span class="cov0" title="0">wre := regexp.MustCompile(env.NameRegExpForWorkload())
+
+        match := wre.FindStringSubmatch(spiffeid)
+
+        if len(match) &gt; 1 </span><span class="cov0" title="0">{
+                return match[1], match
+        }</span>
+
         <span class="cov0" title="0">return "", nil</span>
 }
 
@@ -2679,7 +2703,7 @@ import (
 // - r: A pointer to an http.Request representing the received HTTP request.
 // - spiffeid: spiffe id of the caller.
 func Masked(
-        cid string, w http.ResponseWriter, r *http.Request,
+        cid string, r *http.Request, w http.ResponseWriter,
 ) <span class="cov0" title="0">{
         doList(cid, w, r, false)
 }</span>
@@ -9467,6 +9491,7 @@ const VSecMSidecarSuccessThreshold VarName = "VSECM_SIDECAR_SUCCESS_THRESHOLD"
 const VSecMSpiffeIdPrefixSafe VarName = "VSECM_SPIFFEID_PREFIX_SAFE"
 const VSecMSpiffeIdPrefixSentinel VarName = "VSECM_SPIFFEID_PREFIX_SENTINEL"
 const VSecMSpiffeIdPrefixWorkload VarName = "VSECM_SPIFFEID_PREFIX_WORKLOAD"
+const VSecMWorkloadNameRegExp VarName = "VSECM_WORKLOAD_NAME_REGEXP"
 
 type VarValue string
 
@@ -9504,9 +9529,10 @@ const VSecMSidecarMaxPollIntervalDefault VarValue = "300000"
 const VSecMSidecarPollIntervalDefault VarValue = "20000"
 const VSecMSidecarSecretsPathDefault VarValue = "/opt/vsecm/secrets.json"
 const VSecMSidecarSuccessThresholdDefault VarValue = "3"
-const VSecMSpiffeIdPrefixSafeDefault VarValue = "spiffe://vsecm.com/workload/vsecm-safe/ns/vsecm-system/sa/vsecm-safe/n/"
-const VSecMSpiffeIdPrefixSentinelDefault VarValue = "spiffe://vsecm.com/workload/vsecm-sentinel/ns/vsecm-system/sa/vsecm-sentinel/n/"
-const VSecMSpiffeIdPrefixWorkloadDefault VarValue = "spiffe://vsecm.com/workload/"
+const VSecMSpiffeIdPrefixSafeDefault VarValue = "^spiffe://vsecm.com/workload/vsecm-safe/ns/vsecm-system/sa/vsecm-safe/n/[^/]+$"
+const VSecMSpiffeIdPrefixSentinelDefault VarValue = "^spiffe://vsecm.com/workload/vsecm-sentinel/ns/vsecm-system/sa/vsecm-sentinel/n/[^/]+$"
+const VSecMSpiffeIdPrefixWorkloadDefault VarValue = "^spiffe://vsecm.com/workload/[^/]+/ns/[^/]+/sa/[^/]+/n/[^/]+$"
+const VSecMNameRegExpForWorkloadDefault VarValue = "^spiffe://vsecm.com/workload/([^/]+)/ns/[^/]+/sa/[^/]+/n/[^/]+$"
 
 type Namespace string
 
@@ -11881,6 +11907,19 @@ func SpiffeIdPrefixForWorkload() string <span class="cov8" title="1">{
         }</span>
         <span class="cov8" title="1">return p</span>
 }
+
+// NameRegExpForWorkload returns the regular expression pattern for extracting
+// the workload name from the SPIFFE ID.
+// The prefix is obtained from the environment variable
+// VSECM_NAME_REGEXP_FOR_WORKLOAD.
+// If the variable is not set, the default pattern is used.
+func NameRegExpForWorkload() string <span class="cov0" title="0">{
+        p := env.Value(env.VSecMWorkloadNameRegExp)
+        if p == "" </span><span class="cov0" title="0">{
+                p = string(env.VSecMNameRegExpForWorkloadDefault)
+        }</span>
+        <span class="cov0" title="0">return p</span>
+}
 </pre>
 		
 		<pre class="file" id="file130" style="display: none">/*
@@ -13436,7 +13475,11 @@ import (
         "github.com/vmware-tanzu/secrets-manager/core/env"
 )
 
-const spiffeRegexPrefixStart = "^"
+// Any SPIFFE ID regular expression matcher shall start with the
+// `^spiffe://$trustDomain` prefix for extra security.
+//
+// This variable shall be treated as constant and should not be modified.
+var spiffeRegexPrefixStart = "^spiffe://" + env.SpiffeTrustDomain() + "/"
 
 // IsSentinel checks if a given SPIFFE ID belongs to VSecM Sentinel.
 //
@@ -13459,23 +13502,28 @@ const spiffeRegexPrefixStart = "^"
 //
 //        bool: `true` if the SPIFFE ID belongs to VSecM Sentinel, `false` otherwise.
 func IsSentinel(spiffeid string) bool <span class="cov8" title="1">{
-        prefix := env.SpiffeIdPrefixForSentinel()
+        if !IsWorkload(spiffeid) </span><span class="cov8" title="1">{
+                return false
+        }</span>
 
-        if strings.HasPrefix(prefix, spiffeRegexPrefixStart) </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">prefix := env.SpiffeIdPrefixForSentinel()
+
+        if strings.HasPrefix(prefix, spiffeRegexPrefixStart) </span><span class="cov8" title="1">{
                 re, err := regexp.Compile(prefix)
                 if err != nil </span><span class="cov0" title="0">{
                         return false
                 }</span>
-                <span class="cov0" title="0">return re.MatchString(spiffeid)</span>
+
+                <span class="cov8" title="1">return re.MatchString(spiffeid)</span>
         }
 
-        <span class="cov8" title="1">if !strings.HasPrefix(
+        <span class="cov0" title="0">if !strings.HasPrefix(
                 spiffeid,
-                "spiffe://"+env.SpiffeTrustDomain()+"/") </span><span class="cov8" title="1">{
+                "spiffe://"+env.SpiffeTrustDomain()+"/") </span><span class="cov0" title="0">{
                 return false
         }</span>
 
-        <span class="cov8" title="1">return strings.HasPrefix(spiffeid, prefix)</span>
+        <span class="cov0" title="0">return strings.HasPrefix(spiffeid, prefix)</span>
 }
 
 // IsSafe checks if a given SPIFFE ID belongs to VSecM Safe.
@@ -13499,23 +13547,27 @@ func IsSentinel(spiffeid string) bool <span class="cov8" title="1">{
 //
 //        bool: `true` if the SPIFFE ID belongs to VSecM Safe, `false` otherwise.
 func IsSafe(spiffeid string) bool <span class="cov8" title="1">{
-        prefix := env.SpiffeIdPrefixForSafe()
+        if !IsWorkload(spiffeid) </span><span class="cov8" title="1">{
+                return false
+        }</span>
 
-        if strings.HasPrefix(prefix, spiffeRegexPrefixStart) </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">prefix := env.SpiffeIdPrefixForSafe()
+
+        if strings.HasPrefix(prefix, spiffeRegexPrefixStart) </span><span class="cov8" title="1">{
                 re, err := regexp.Compile(prefix)
                 if err != nil </span><span class="cov0" title="0">{
                         return false
                 }</span>
-                <span class="cov0" title="0">return re.MatchString(spiffeid)</span>
+                <span class="cov8" title="1">return re.MatchString(spiffeid)</span>
         }
 
-        <span class="cov8" title="1">if !strings.HasPrefix(
+        <span class="cov0" title="0">if !strings.HasPrefix(
                 spiffeid,
-                "spiffe://"+env.SpiffeTrustDomain()+"/") </span><span class="cov8" title="1">{
+                "spiffe://"+env.SpiffeTrustDomain()+"/") </span><span class="cov0" title="0">{
                 return false
         }</span>
 
-        <span class="cov8" title="1">return strings.HasPrefix(spiffeid, prefix)</span>
+        <span class="cov0" title="0">return strings.HasPrefix(spiffeid, prefix)</span>
 }
 
 // IsWorkload checks if a given SPIFFE ID belongs to a workload.
@@ -13541,21 +13593,28 @@ func IsSafe(spiffeid string) bool <span class="cov8" title="1">{
 func IsWorkload(spiffeid string) bool <span class="cov8" title="1">{
         prefix := env.SpiffeIdPrefixForWorkload()
 
-        if strings.HasPrefix(prefix, spiffeRegexPrefixStart) </span><span class="cov0" title="0">{
+        if strings.HasPrefix(prefix, spiffeRegexPrefixStart) </span><span class="cov8" title="1">{
                 re, err := regexp.Compile(prefix)
                 if err != nil </span><span class="cov0" title="0">{
                         return false
                 }</span>
-                <span class="cov0" title="0">return re.MatchString(spiffeid)</span>
+
+                <span class="cov8" title="1">return re.MatchString(spiffeid)</span>
         }
 
-        <span class="cov8" title="1">if !strings.HasPrefix(
+        <span class="cov0" title="0">if !strings.HasPrefix(
                 spiffeid,
-                "spiffe://"+env.SpiffeTrustDomain()+"/") </span><span class="cov8" title="1">{
+                "spiffe://"+env.SpiffeTrustDomain()+"/") </span><span class="cov0" title="0">{
                 return false
         }</span>
 
-        <span class="cov8" title="1">return strings.HasPrefix(spiffeid, prefix)</span>
+        <span class="cov0" title="0">wre := regexp.MustCompile(env.NameRegExpForWorkload())
+        match := wre.FindStringSubmatch(spiffeid)
+        if len(match) == 0 </span><span class="cov0" title="0">{
+                return false
+        }</span>
+
+        <span class="cov0" title="0">return strings.HasPrefix(spiffeid, prefix)</span>
 }
 
 // EnsureSafe checks the safety of the SPIFFE ID from the provided X509Source.
