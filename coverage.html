@@ -269,11 +269,11 @@
 				
 				<option value="file106">github.com/vmware-tanzu/secrets-manager/core/crypto/crypto.go (75.0%)</option>
 				
-				<option value="file107">github.com/vmware-tanzu/secrets-manager/core/crypto/decrypt.go (0.0%)</option>
+				<option value="file107">github.com/vmware-tanzu/secrets-manager/core/crypto/decrypt.go (98.4%)</option>
 				
-				<option value="file108">github.com/vmware-tanzu/secrets-manager/core/crypto/encrypt.go (0.0%)</option>
+				<option value="file108">github.com/vmware-tanzu/secrets-manager/core/crypto/encrypt.go (75.4%)</option>
 				
-				<option value="file109">github.com/vmware-tanzu/secrets-manager/core/crypto/key.go (56.5%)</option>
+				<option value="file109">github.com/vmware-tanzu/secrets-manager/core/crypto/key.go (87.0%)</option>
 				
 				<option value="file110">github.com/vmware-tanzu/secrets-manager/core/crypto/seed.go (100.0%)</option>
 				
@@ -9655,26 +9655,26 @@ import (
 // DecryptValue takes a base64-encoded and encrypted string value and returns
 // the original, decrypted string. If the decryption process encounters any
 // error, it will return an empty string and the corresponding error.
-func DecryptValue(value string) (string, error) <span class="cov0" title="0">{
+func DecryptValue(value string) (string, error) <span class="cov8" title="1">{
         decoded, err := base64.StdEncoding.DecodeString(value)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return "", err
         }</span>
 
-        <span class="cov0" title="0">if env.FipsCompliantModeForSafe() </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if env.FipsCompliantModeForSafe() </span><span class="cov8" title="1">{
                 decrypted, err := DecryptBytesAes(decoded)
-                if err != nil </span><span class="cov0" title="0">{
+                if err != nil </span><span class="cov8" title="1">{
                         return "", err
                 }</span>
-                <span class="cov0" title="0">return string(decrypted), nil</span>
+                <span class="cov8" title="1">return string(decrypted), nil</span>
         }
 
-        <span class="cov0" title="0">decrypted, err := DecryptBytesAge(decoded)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">decrypted, err := DecryptBytesAge(decoded)
+        if err != nil </span><span class="cov8" title="1">{
                 return "", err
         }</span>
 
-        <span class="cov0" title="0">return string(decrypted), nil</span>
+        <span class="cov8" title="1">return string(decrypted), nil</span>
 }
 
 // DecryptBytesAge decrypts data using an X25519 private key extracted
@@ -9697,44 +9697,44 @@ func DecryptValue(value string) (string, error) <span class="cov0" title="0">{
 //            log.Fatalf("Failed to decrypt: %v", err)
 //        }
 //        fmt.Println("Decrypted data:", string(decryptedData))
-func DecryptBytesAge(data []byte) ([]byte, error) <span class="cov0" title="0">{
+func DecryptBytesAge(data []byte) ([]byte, error) <span class="cov8" title="1">{
         rkt := RootKeyCollectionFromMemory()
         privateKey := rkt.PrivateKey
 
         identity, err := age.ParseX25519Identity(privateKey)
-        if err != nil </span><span class="cov0" title="0">{
-                return []byte{}, errors.Join(
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, errors.Join(
                         err,
                         errors.New("decryptBytes: failed to parse private key"),
                 )
         }</span>
 
-        <span class="cov0" title="0">if len(data) == 0 </span><span class="cov0" title="0">{
-                return []byte{}, errors.Join(
+        <span class="cov8" title="1">if len(data) == 0 </span><span class="cov8" title="1">{
+                return nil, errors.Join(
                         err,
                         errors.New("decryptBytes: file on disk appears to be empty"),
                 )
         }</span>
 
-        <span class="cov0" title="0">out := &amp;bytes.Buffer{}
+        <span class="cov8" title="1">out := &amp;bytes.Buffer{}
         f := bytes.NewReader(data)
 
         r, err := age.Decrypt(f, identity)
-        if err != nil </span><span class="cov0" title="0">{
-                return []byte{}, errors.Join(
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, errors.Join(
                         err,
                         errors.New("decryptBytes: failed to open encrypted file"),
                 )
         }</span>
 
-        <span class="cov0" title="0">if _, err := io.Copy(out, r); err != nil </span><span class="cov0" title="0">{
-                return []byte{}, errors.Join(
+        <span class="cov8" title="1">if _, err := io.Copy(out, r); err != nil </span><span class="cov0" title="0">{
+                return nil, errors.Join(
                         err,
                         errors.New("decryptBytes: failed to read encrypted file"),
                 )
         }</span>
 
-        <span class="cov0" title="0">return out.Bytes(), nil</span>
+        <span class="cov8" title="1">return out.Bytes(), nil</span>
 }
 
 // DecryptBytesAes decrypts data that has been encrypted using AES encryption.
@@ -9758,20 +9758,20 @@ func DecryptBytesAge(data []byte) ([]byte, error) <span class="cov0" title="0">{
 //            log.Fatalf("Failed to decrypt: %v", err)
 //        }
 //        fmt.Println("Decrypted data:", string(decryptedData))
-func DecryptBytesAes(data []byte) ([]byte, error) <span class="cov0" title="0">{
+func DecryptBytesAes(data []byte) ([]byte, error) <span class="cov8" title="1">{
         rkt := RootKeyCollectionFromMemory()
         aesKey := rkt.AesSeed
 
         aesKeyDecoded, err := hex.DecodeString(aesKey)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, errors.Join(
                         err,
                         errors.New("encryptToWriter: failed to decode AES key"),
                 )
         }</span>
 
-        <span class="cov0" title="0">block, err := aes.NewCipher(aesKeyDecoded)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">block, err := aes.NewCipher(aesKeyDecoded)
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, errors.Join(
                         err,
                         errors.New("decryptBytes: failed to create AES cipher block"),
@@ -9779,10 +9779,10 @@ func DecryptBytesAes(data []byte) ([]byte, error) <span class="cov0" title="0">{
         }</span>
 
         // The IV is included in the beginning of the ciphertext.
-        <span class="cov0" title="0">if len(data) &lt; aes.BlockSize </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if len(data) &lt; aes.BlockSize </span><span class="cov8" title="1">{
                 return nil, errors.New("decryptBytes: ciphertext too short")
         }</span>
-        <span class="cov0" title="0">iv := data[:aes.BlockSize]
+        <span class="cov8" title="1">iv := data[:aes.BlockSize]
         data = data[aes.BlockSize:]
 
         stream := cipher.NewCFBDecrypter(block, iv)
@@ -9813,29 +9813,29 @@ func DecryptBytesAes(data []byte) ([]byte, error) <span class="cov0" title="0">{
 //            log.Fatalf("Failed to decrypt: %v", err)
 //        }
 //        fmt.Println("Decrypted text:", decryptedText)
-func Decrypt(value []byte, algorithm c.Algorithm) (string, error) <span class="cov0" title="0">{
+func Decrypt(value []byte, algorithm c.Algorithm) (string, error) <span class="cov8" title="1">{
         decodedValue, err := base64.StdEncoding.DecodeString(string(value))
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return "", err
         }</span>
 
-        <span class="cov0" title="0">if algorithm == c.Age </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if algorithm == c.Age </span><span class="cov8" title="1">{
                 res, err := DecryptBytesAge(decodedValue)
 
-                if err != nil </span><span class="cov0" title="0">{
+                if err != nil </span><span class="cov8" title="1">{
                         return "", err
                 }</span>
 
-                <span class="cov0" title="0">return string(res), nil</span>
+                <span class="cov8" title="1">return string(res), nil</span>
         }
 
-        <span class="cov0" title="0">res, err := DecryptBytesAes(decodedValue)
+        <span class="cov8" title="1">res, err := DecryptBytesAes(decodedValue)
 
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return "", err
         }</span>
 
-        <span class="cov0" title="0">return string(res), nil</span>
+        <span class="cov8" title="1">return string(res), nil</span>
 }
 
 // DecryptDataFromDisk takes a key as input and attempts to decrypt the data
@@ -9856,29 +9856,29 @@ func Decrypt(value []byte, algorithm c.Algorithm) (string, error) <span class="c
 //     the decryption process fails. Possible errors include the absence of the
 //     target data file on disk and failures related to reading the file or the
 //     decryption process itself.
-func DecryptDataFromDisk(key string) ([]byte, error) <span class="cov0" title="0">{
+func DecryptDataFromDisk(key string) ([]byte, error) <span class="cov8" title="1">{
         dataPath := path.Join(env.DataPathForSafe(), key+".age")
 
-        if _, err := os.Stat(dataPath); os.IsNotExist(err) </span><span class="cov0" title="0">{
+        if _, err := os.Stat(dataPath); os.IsNotExist(err) </span><span class="cov8" title="1">{
                 return nil, errors.Join(
                         err,
                         errors.New("decryptDataFromDisk: No file at: "+dataPath),
                 )
         }</span>
 
-        <span class="cov0" title="0">data, err := os.ReadFile(dataPath)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">data, err := os.ReadFile(dataPath)
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, errors.Join(
                         err,
                         errors.New("decryptDataFromDisk: Error reading file"),
                 )
         }</span>
 
-        <span class="cov0" title="0">if env.FipsCompliantModeForSafe() </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if env.FipsCompliantModeForSafe() </span><span class="cov8" title="1">{
                 return DecryptBytesAes(data)
         }</span>
 
-        <span class="cov0" title="0">return DecryptBytesAge(data)</span>
+        <span class="cov8" title="1">return DecryptBytesAge(data)</span>
 }
 </pre>
 		
@@ -9915,24 +9915,24 @@ import (
 // EncryptValue takes a string value and returns an encrypted and base64-encoded
 // representation of the input value. If the encryption process encounters any
 // error, it will return an empty string and the corresponding error.
-func EncryptValue(value string) (string, error) <span class="cov0" title="0">{
+func EncryptValue(value string) (string, error) <span class="cov8" title="1">{
         var out bytes.Buffer
 
         fipsMode := env.FipsCompliantModeForSafe()
 
-        if fipsMode </span><span class="cov0" title="0">{
+        if fipsMode </span><span class="cov8" title="1">{
                 err := EncryptToWriterAes(&amp;out, value)
                 if err != nil </span><span class="cov0" title="0">{
                         return "", err
                 }</span>
-        } else<span class="cov0" title="0"> {
+        } else<span class="cov8" title="1"> {
                 err := EncryptToWriterAge(&amp;out, value)
                 if err != nil </span><span class="cov0" title="0">{
                         return "", err
                 }</span>
         }
 
-        <span class="cov0" title="0">base64Str := base64.StdEncoding.EncodeToString(out.Bytes())
+        <span class="cov8" title="1">base64Str := base64.StdEncoding.EncodeToString(out.Bytes())
 
         return base64Str, nil</span>
 }
@@ -9954,7 +9954,7 @@ func EncryptValue(value string) (string, error) <span class="cov0" title="0">{
 //     is returned. Possible errors include issues with the public key (such as
 //     being empty or unparseable) and failures related to the encryption
 //     process or writing to the writer interface.
-func EncryptToWriterAge(out io.Writer, data string) error <span class="cov0" title="0">{
+func EncryptToWriterAge(out io.Writer, data string) error <span class="cov8" title="1">{
         rkt := RootKeyCollectionFromMemory()
         publicKey := rkt.PublicKey
 
@@ -9962,7 +9962,7 @@ func EncryptToWriterAge(out io.Writer, data string) error <span class="cov0" tit
                 return errors.New("encryptToWriterAge: no public key")
         }</span>
 
-        <span class="cov0" title="0">recipient, err := age.ParseX25519Recipient(publicKey)
+        <span class="cov8" title="1">recipient, err := age.ParseX25519Recipient(publicKey)
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Join(
                         err,
@@ -9970,7 +9970,7 @@ func EncryptToWriterAge(out io.Writer, data string) error <span class="cov0" tit
                 )
         }</span>
 
-        <span class="cov0" title="0">wrappedWriter, err := age.Encrypt(out, recipient)
+        <span class="cov8" title="1">wrappedWriter, err := age.Encrypt(out, recipient)
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Join(
                         err,
@@ -9978,7 +9978,7 @@ func EncryptToWriterAge(out io.Writer, data string) error <span class="cov0" tit
                 )
         }</span>
 
-        <span class="cov0" title="0">defer func(w io.WriteCloser) </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">defer func(w io.WriteCloser) </span><span class="cov8" title="1">{
                 err := w.Close()
                 if err != nil </span><span class="cov0" title="0">{
                         fmt.Println(
@@ -9990,14 +9990,14 @@ func EncryptToWriterAge(out io.Writer, data string) error <span class="cov0" tit
                 }</span>
         }(wrappedWriter)
 
-        <span class="cov0" title="0">if _, err := io.WriteString(wrappedWriter, data); err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if _, err := io.WriteString(wrappedWriter, data); err != nil </span><span class="cov0" title="0">{
                 return errors.Join(
                         err,
                         errors.New("encryptToWriterAge: failed to write to encrypted file"),
                 )
         }</span>
 
-        <span class="cov0" title="0">return nil</span>
+        <span class="cov8" title="1">return nil</span>
 }
 
 var lastEncryptToWriterAesCall time.Time
@@ -10018,7 +10018,7 @@ var lastEncryptToWriterAesCall time.Time
 //   - error: An error is returned if any step of the encryption or writing
 //     process encounters an issue. This includes errors related to call
 //     frequency, key management, encryption initialization, and data writing.
-func EncryptToWriterAes(out io.Writer, data string) error <span class="cov0" title="0">{
+func EncryptToWriterAes(out io.Writer, data string) error <span class="cov8" title="1">{
         rkt := RootKeyCollectionFromMemory()
 
         // Calling this method too frequently can result in a less-than random IV,
@@ -10030,7 +10030,7 @@ func EncryptToWriterAes(out io.Writer, data string) error <span class="cov0" tit
                 return errors.New("calls too frequent")
         }</span>
 
-        <span class="cov0" title="0">lastEncryptToWriterAesCall = time.Now()
+        <span class="cov8" title="1">lastEncryptToWriterAesCall = time.Now()
 
         aesKey := rkt.AesSeed
 
@@ -10038,22 +10038,22 @@ func EncryptToWriterAes(out io.Writer, data string) error <span class="cov0" tit
                 return errors.New("encryptToWriter: no AES key")
         }</span>
 
-        <span class="cov0" title="0">aesKeyDecoded, err := hex.DecodeString(aesKey)
-        defer func() </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">aesKeyDecoded, err := hex.DecodeString(aesKey)
+        defer func() </span><span class="cov8" title="1">{
                 // Clear the key from memory for security reasons.
-                for i := range aesKeyDecoded </span><span class="cov0" title="0">{
+                for i := range aesKeyDecoded </span><span class="cov8" title="1">{
                         aesKeyDecoded[i] = 0
                 }</span>
         }()
 
-        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if err != nil </span><span class="cov0" title="0">{
                 return errors.Join(
                         err,
                         errors.New("encryptToWriter: failed to decode AES key"),
                 )
         }</span>
 
-        <span class="cov0" title="0">block, err := aes.NewCipher(aesKeyDecoded)
+        <span class="cov8" title="1">block, err := aes.NewCipher(aesKeyDecoded)
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Join(
                         err,
@@ -10061,21 +10061,21 @@ func EncryptToWriterAes(out io.Writer, data string) error <span class="cov0" tit
                 )
         }</span>
 
-        <span class="cov0" title="0">totalSize := uint64(aes.BlockSize) + uint64(len(data))
+        <span class="cov8" title="1">totalSize := uint64(aes.BlockSize) + uint64(len(data))
         if totalSize &gt; uint64(math.MaxInt64) </span><span class="cov0" title="0">{
                 return errors.New("encryptToWriter: data too large")
         }</span>
 
         // The IV needs to be unique, but not secure. Therefore, it's common to
         // include it at the beginning of the ciphertext.
-        <span class="cov0" title="0">ciphertext := make([]byte, totalSize)
+        <span class="cov8" title="1">ciphertext := make([]byte, totalSize)
 
         iv := ciphertext[:aes.BlockSize]
         if _, err := io.ReadFull(rand.Reader, iv); err != nil </span><span class="cov0" title="0">{
                 return err
         }</span>
 
-        <span class="cov0" title="0">stream := cipher.NewCFBEncrypter(block, iv)
+        <span class="cov8" title="1">stream := cipher.NewCFBEncrypter(block, iv)
         stream.XORKeyStream(ciphertext[aes.BlockSize:], []byte(data))
 
         _, err = out.Write(ciphertext)
@@ -10086,7 +10086,7 @@ func EncryptToWriterAes(out io.Writer, data string) error <span class="cov0" tit
                 )
         }</span>
 
-        <span class="cov0" title="0">return nil</span>
+        <span class="cov8" title="1">return nil</span>
 }
 </pre>
 		
@@ -10190,14 +10190,14 @@ func RootKeyCollectionFromMemory() data.RootKeyCollection <span class="cov8" tit
 //        The NewRkt function depends on the 'age' package for generating the
 //        X25519 identity and an implementation of generateAesSeed, which must be
 //        provided in your codebase or through an external library.
-func NewRootKeyCollection() (data.RootKeyCollection, error) <span class="cov0" title="0">{
+func NewRootKeyCollection() (data.RootKeyCollection, error) <span class="cov8" title="1">{
         identity, err := age.GenerateX25519Identity()
 
         if err != nil </span><span class="cov0" title="0">{
                 return data.RootKeyCollection{}, err
         }</span>
 
-        <span class="cov0" title="0">privateKey := identity.String()
+        <span class="cov8" title="1">privateKey := identity.String()
         publicKey := identity.Recipient().String()
         aesSeed, err := generateAesSeed()
 
@@ -10205,7 +10205,7 @@ func NewRootKeyCollection() (data.RootKeyCollection, error) <span class="cov0" t
                 return data.RootKeyCollection{}, err
         }</span>
 
-        <span class="cov0" title="0">return data.RootKeyCollection{
+        <span class="cov8" title="1">return data.RootKeyCollection{
                 PrivateKey: privateKey,
                 PublicKey:  publicKey,
                 AesSeed:    aesSeed,
