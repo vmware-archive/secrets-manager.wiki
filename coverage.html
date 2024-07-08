@@ -14760,7 +14760,8 @@ func Fetch() (reqres.SecretFetchResponse, error) <span class="cov0" title="0">{
 
         // Make sure that we are calling Safe from a workload that VSecM knows about.
         <span class="cov0" title="0">if !validation.IsWorkload(svid.ID.String()) </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{}, errors.New("fetch: untrusted workload")
+                return reqres.SecretFetchResponse{},
+                        errors.New("fetch: untrusted workload: '" + svid.ID.String() + "'")
         }</span>
 
         <span class="cov0" title="0">authorizer := tlsconfig.AdaptMatcher(func(id spiffeid.ID) error </span><span class="cov0" title="0">{
