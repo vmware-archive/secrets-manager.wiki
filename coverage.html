@@ -12914,12 +12914,6 @@ package std
 
 import (
         "os"
-        "runtime"
-        "strings"
-
-        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
-        "github.com/vmware-tanzu/secrets-manager/core/env"
-        "github.com/vmware-tanzu/secrets-manager/core/log/level"
 )
 
 func updateInfoWithExpectedEnvVars(
@@ -12936,14 +12930,6 @@ func updateInfoWithExpectedEnvVars(
         }
 
         <span class="cov0" title="0">return nf</span>
-}
-
-func appendAdditionalDetails(info map[string]string) <span class="cov0" title="0">{
-        if env.LogLevel() &gt;= int(level.Trace) </span><span class="cov0" title="0">{
-                info[key.EnvVars] = strings.Join(envVars(), ", ")
-        }</span>
-
-        <span class="cov0" title="0">info[key.GoVersion] = runtime.Version()</span>
 }
 </pre>
 		
@@ -13011,9 +12997,7 @@ func PrintEnvironmentInfo(id *string, envVarsToExpect []string) <span class="cov
                 WarnLn(id, "Environment variable '"+v+"' not found")
         }</span>
 
-        <span class="cov0" title="0">appendAdditionalDetails(info)
-
-        printFormattedInfo(id, info)</span>
+        <span class="cov0" title="0">printFormattedInfo(id, info)</span>
 }
 </pre>
 		
