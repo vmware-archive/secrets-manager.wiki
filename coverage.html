@@ -539,6 +539,7 @@ import (
         "github.com/vmware-tanzu/secrets-manager/core/crypto"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
+        "os"
 )
 
 func main() <span class="cov0" title="0">{
@@ -552,9 +553,30 @@ func main() <span class="cov0" title="0">{
         })
 
         if env.KeyGenDecrypt() </span><span class="cov0" title="0">{
+                // This is a Kubernetes Secret, mounted as a file.
+                keyPath := env.RootKeyPathForKeyGen()
+
+                if _, err := os.Stat(keyPath); os.IsNotExist(err) </span><span class="cov0" title="0">{
+                        log.FatalLn(&amp;id,
+                                "CreateRootKey: Secret key not mounted at", keyPath)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">data, err := os.ReadFile(keyPath)
+                if err != nil </span><span class="cov0" title="0">{
+                        log.FatalLn(&amp;id,
+                                "CreateRootKey: Error reading file:", err.Error())
+                        return
+                }</span>
+
+                // Root key needs to be committed to memory for VSecM Keygen to be able
+                // to decrypt the secrets.
+                <span class="cov0" title="0">secret := string(data)
+                crypto.SetRootKeyInMemory(secret)
+
                 internal.PrintDecryptedKeys()
-                return
-        }</span>
+                return</span>
+        }
 
         <span class="cov0" title="0">internal.PrintGeneratedKeys()</span>
 }
