@@ -13938,10 +13938,19 @@ func main() <span class="cov0" title="0">{
                 fmt.Printf("My creds: username:'%s' password:'%s'.\n",
                         os.Getenv("USERNAME"), os.Getenv("PASSWORD"),
                 )
+
                 fmt.Println("")
 
-                time.Sleep(5 * time.Second)
-        }</span>
+                path := "/opt/vsecm/secrets.json"
+                data, err := os.ReadFile(path)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Println("File content: ", string(data))
+                }</span>
+
+                <span class="cov0" title="0">fmt.Println("")
+
+                time.Sleep(5 * time.Second)</span>
+        }
 }
 </pre>
 		
