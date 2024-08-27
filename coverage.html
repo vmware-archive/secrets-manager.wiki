@@ -287,7 +287,7 @@
 				
 				<option value="file115">github.com/vmware-tanzu/secrets-manager/core/entity/v1/data/command.go (0.0%)</option>
 				
-				<option value="file116">github.com/vmware-tanzu/secrets-manager/core/entity/v1/data/convert.go (82.8%)</option>
+				<option value="file116">github.com/vmware-tanzu/secrets-manager/core/entity/v1/data/convert.go (85.9%)</option>
 				
 				<option value="file117">github.com/vmware-tanzu/secrets-manager/core/entity/v1/data/crypto.go (100.0%)</option>
 				
@@ -5714,7 +5714,7 @@ func HandleCommandSecrets(
                 <span class="cov0" title="0">return</span>
         }
 
-        <span class="cov0" title="0">if req.Namespaces == nil || len(req.Namespaces) == 0 </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if len(req.Namespaces) == 0 </span><span class="cov0" title="0">{
                 req.Namespaces = []string{"default"}
         }</span>
 
@@ -6020,7 +6020,7 @@ func Get(
                 }</span>
         }(source)
         <span class="cov0" title="0">if !proceed </span><span class="cov0" title="0">{
-                return "", fmt.Errorf("could not proceed")
+                return "", errors.New("could not proceed")
         }</span>
 
         <span class="cov0" title="0">authorizer := tlsconfig.AdaptMatcher(func(id spiffeid.ID) error </span><span class="cov0" title="0">{
@@ -6191,7 +6191,7 @@ func newSecretUpsertRequest(
 
 func respond(cid *string, r *http.Response) (string, error) <span class="cov0" title="0">{
         if r == nil </span><span class="cov0" title="0">{
-                return "", fmt.Errorf("post: Response is null")
+                return "", errors.New("post: Response is null")
         }</span>
 
         <span class="cov0" title="0">defer func(b io.ReadCloser) </span><span class="cov0" title="0">{
@@ -6399,7 +6399,7 @@ func Post(
                         log.Println(cid,
                                 "Post: I cannot execute command because I cannot talk to SPIRE.")
                         return "",
-                                fmt.Errorf(
+                                errors.New(
                                         "post: I cannot execute command because I cannot talk to SPIRE")
                 }</span>
 
@@ -8002,9 +8002,7 @@ func WorkloadIsRunning() error <span class="cov0" title="0">{
         }</span>
 
         <span class="cov0" title="0">if podCount != 1 </span><span class="cov0" title="0">{
-                return errors.New(
-                        fmt.Sprintf("Expected 1 running pod for workload, found %d", podCount),
-                )
+                return fmt.Errorf("Expected 1 running pod for workload, found %d", podCount)
         }</span>
 
         <span class="cov0" title="0">return nil</span>
@@ -10176,12 +10174,7 @@ func EncryptToWriterAge(out io.Writer, data string) error <span class="cov8" tit
         <span class="cov8" title="1">defer func(w io.WriteCloser) </span><span class="cov8" title="1">{
                 err := w.Close()
                 if err != nil </span><span class="cov0" title="0">{
-                        fmt.Println(
-                                fmt.Sprintf(
-                                        "encryptToWriterAge: problem closing stream: %s",
-                                        err.Error(),
-                                ),
-                        )
+                        fmt.Printf("encryptToWriterAge: problem closing stream: %s\n", err.Error())
                 }</span>
         }(wrappedWriter)
 
@@ -10581,7 +10574,7 @@ func convertValueToMap(values []string) map[string][]byte <span class="cov8" tit
 // otherwise, it returns a map with a single entry, "VALUE", containing the
 // original 'value' as []byte.
 func convertValueNoTemplate(values []string) map[string][]byte <span class="cov8" title="1">{
-        var data map[string][]byte
+        var data = make(map[string][]byte)
         var jsonData map[string]string
 
         val := ""
@@ -10592,7 +10585,7 @@ func convertValueNoTemplate(values []string) map[string][]byte <span class="cov8
         }</span>
 
         <span class="cov8" title="1">err := json.Unmarshal(([]byte)(val), &amp;jsonData)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 //If error in unmarshalling, add the whole as a part of VALUE
                 data[key.SecretDataValue] = ([]byte)(val)
         }</span> else<span class="cov8" title="1"> {
@@ -10600,7 +10593,7 @@ func convertValueNoTemplate(values []string) map[string][]byte <span class="cov8
                 return convertMapToStringBytes(jsonData)
         }</span>
 
-        <span class="cov0" title="0">return data</span>
+        <span class="cov8" title="1">return data</span>
 }
 
 // parseForK8sSecret parses the provided `SecretStored` and applies a template
