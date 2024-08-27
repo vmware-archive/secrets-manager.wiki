@@ -159,7 +159,7 @@
 				
 				<option value="file51">github.com/vmware-tanzu/secrets-manager/app/sentinel/internal/initialization/connectivity.go (100.0%)</option>
 				
-				<option value="file52">github.com/vmware-tanzu/secrets-manager/app/sentinel/internal/initialization/implementations.go (0.0%)</option>
+				<option value="file52">github.com/vmware-tanzu/secrets-manager/app/sentinel/internal/initialization/impl.go (0.0%)</option>
 				
 				<option value="file53">github.com/vmware-tanzu/secrets-manager/app/sentinel/internal/initialization/io.go (85.1%)</option>
 				
@@ -267,9 +267,9 @@
 				
 				<option value="file105">github.com/vmware-tanzu/secrets-manager/ci/test/workload/workload.go (0.0%)</option>
 				
-				<option value="file106">github.com/vmware-tanzu/secrets-manager/core/audit/journal/log.go (0.0%)</option>
+				<option value="file106">github.com/vmware-tanzu/secrets-manager/core/audit/journal/log.go (100.0%)</option>
 				
-				<option value="file107">github.com/vmware-tanzu/secrets-manager/core/audit/journal/print.go (0.0%)</option>
+				<option value="file107">github.com/vmware-tanzu/secrets-manager/core/audit/journal/print.go (100.0%)</option>
 				
 				<option value="file108">github.com/vmware-tanzu/secrets-manager/core/constants/env/env.go (100.0%)</option>
 				
@@ -351,7 +351,7 @@
 				
 				<option value="file147">github.com/vmware-tanzu/secrets-manager/core/log/std/envinfo.go (0.0%)</option>
 				
-				<option value="file148">github.com/vmware-tanzu/secrets-manager/core/log/std/log.go (14.3%)</option>
+				<option value="file148">github.com/vmware-tanzu/secrets-manager/core/log/std/log.go (28.6%)</option>
 				
 				<option value="file149">github.com/vmware-tanzu/secrets-manager/core/log/std/print.go (56.0%)</option>
 				
@@ -396,16 +396,6 @@
 				<option value="file169">github.com/vmware-tanzu/secrets-manager/lib/template/parser.go (87.9%)</option>
 				
 				<option value="file170">github.com/vmware-tanzu/secrets-manager/lib/template/value.go (91.7%)</option>
-				
-				<option value="file171">github.com/vmware-tanzu/secrets-manager/sdk/sentry/fetch.go (0.0%)</option>
-				
-				<option value="file172">github.com/vmware-tanzu/secrets-manager/sdk/sentry/privates.go (0.0%)</option>
-				
-				<option value="file173">github.com/vmware-tanzu/secrets-manager/sdk/sentry/watch.go (0.0%)</option>
-				
-				<option value="file174">github.com/vmware-tanzu/secrets-manager/sdk/startup/state.go (0.0%)</option>
-				
-				<option value="file175">github.com/vmware-tanzu/secrets-manager/sdk/startup/watch.go (0.0%)</option>
 				
 				</select>
 			</div>
@@ -538,12 +528,13 @@ func main() <span class="cov0" title="0">{
 package main
 
 import (
+        "os"
+
         "github.com/vmware-tanzu/secrets-manager/app/keygen/internal"
         e "github.com/vmware-tanzu/secrets-manager/core/constants/env"
         "github.com/vmware-tanzu/secrets-manager/core/crypto"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-        "os"
 )
 
 func main() <span class="cov0" title="0">{
@@ -1414,10 +1405,10 @@ func InitializeRoutes(source *workloadapi.X509Source) <span class="cov0" title="
 package handle
 
 import (
-        routeFallback "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/fallback"
         "net/http"
 
         routeDelete "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/delete"
+        routeFallback "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/fallback"
         routeFetch "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/fetch"
         routeKeystone "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/keystone"
         routeList "github.com/vmware-tanzu/secrets-manager/app/safe/internal/server/route/list"
@@ -4958,10 +4949,11 @@ package initialization
 import (
         "context"
         "errors"
-        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
-        "github.com/vmware-tanzu/secrets-manager/lib/backoff"
 
         "github.com/spiffe/go-spiffe/v2/workloadapi"
+
+        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
+        "github.com/vmware-tanzu/secrets-manager/lib/backoff"
 )
 
 func (i *Initializer) ensureApiConnectivity(ctx context.Context, cid *string) <span class="cov8" title="1">{
@@ -5058,15 +5050,16 @@ package initialization
 
 import (
         "context"
-        "github.com/spiffe/go-spiffe/v2/workloadapi"
-        "github.com/vmware-tanzu/secrets-manager/app/sentinel/internal/safe"
-        "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
-        "github.com/vmware-tanzu/secrets-manager/core/spiffe"
         "os"
         "time"
 
+        "github.com/spiffe/go-spiffe/v2/workloadapi"
+
+        "github.com/vmware-tanzu/secrets-manager/app/sentinel/internal/safe"
+        "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         "github.com/vmware-tanzu/secrets-manager/core/log/std"
+        "github.com/vmware-tanzu/secrets-manager/core/spiffe"
 )
 
 type OSFileOpener struct{}
@@ -5385,9 +5378,10 @@ package initialization
 
 import (
         "context"
-        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
         "os"
         "time"
+
+        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
 )
 
 // RunInitCommands reads and processes initialization commands from a file.
@@ -5506,6 +5500,7 @@ import (
         "time"
 
         "github.com/spiffe/go-spiffe/v2/workloadapi"
+
         entity "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
 )
 
@@ -6630,9 +6625,8 @@ package safe
 
 import (
         "bytes"
-        "net/http"
-
         "errors"
+        "net/http"
 )
 
 func doDelete(cid *string, client *http.Client, p string, md []byte) error <span class="cov0" title="0">{
@@ -6724,12 +6718,12 @@ import (
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
         "github.com/spiffe/go-spiffe/v2/workloadapi"
-        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
-        "github.com/vmware-tanzu/secrets-manager/core/spiffe"
 
+        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
         u "github.com/vmware-tanzu/secrets-manager/core/constants/url"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/rpc"
+        "github.com/vmware-tanzu/secrets-manager/core/spiffe"
         "github.com/vmware-tanzu/secrets-manager/core/validation"
 )
 
@@ -9546,7 +9540,7 @@ import (
 // payload. The function is intended for use in logging and auditing
 // request-related events, providing a standardized format for capturing and
 // recording essential request handling information.
-func Log(e data.JournalEntry) <span class="cov0" title="0">{
+func Log(e data.JournalEntry) <span class="cov8" title="1">{
         printAudit(
                 e.CorrelationId, e.Event,
                 e.Method, e.Url, e.SpiffeId, e.Payload,
@@ -9578,7 +9572,7 @@ func Log(e data.JournalEntry) <span class="cov0" title="0">{
 // facilitating easier analysis and review of logged events.
 func CreateDefaultEntry(
         cid, spiffeid string, r *http.Request,
-) data.JournalEntry <span class="cov0" title="0">{
+) data.JournalEntry <span class="cov8" title="1">{
         return data.JournalEntry{
                 CorrelationId: cid,
                 Method:        r.Method,
@@ -9607,7 +9601,7 @@ import (
 )
 
 func printAudit(correlationId string, e audit.Event,
-        method, url, spiffeid, payload string) <span class="cov0" title="0">{
+        method, url, spiffeid, payload string) <span class="cov8" title="1">{
         std.AuditLn(
                 &amp;correlationId,
                 string(e),
@@ -10539,11 +10533,11 @@ import (
         "bytes"
         "encoding/json"
         "fmt"
-        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
-        "github.com/vmware-tanzu/secrets-manager/core/constants/symbol"
         "strings"
         "text/template"
 
+        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
+        "github.com/vmware-tanzu/secrets-manager/core/constants/symbol"
         tpl "github.com/vmware-tanzu/secrets-manager/core/template"
 )
 
@@ -10727,8 +10721,9 @@ func transform(
 package data
 
 import (
-        "github.com/vmware-tanzu/secrets-manager/core/constants/symbol"
         "strings"
+
+        "github.com/vmware-tanzu/secrets-manager/core/constants/symbol"
 )
 
 type RootKeyCollection struct {
@@ -11022,10 +11017,11 @@ func (s *Status) Decrement(name string, loader func(name any) (any, bool)) <span
 package env
 
 import (
-        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
         "strconv"
         "strings"
         "time"
+
+        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
 )
 
 // Redefine some constants to avoid import cycle.
@@ -11183,9 +11179,10 @@ func EndpointUrlForSafe() string <span class="cov8" title="1">{
 package env
 
 import (
-        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
         "strconv"
         "time"
+
+        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
 )
 
 // PollIntervalForInitContainer returns the time interval between each poll in the
@@ -11323,10 +11320,11 @@ func KeyGenDecrypt() bool <span class="cov8" title="1">{
 package env
 
 import (
-        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
-        "github.com/vmware-tanzu/secrets-manager/core/constants/val"
         "strconv"
         "strings"
+
+        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
+        "github.com/vmware-tanzu/secrets-manager/core/constants/val"
 )
 
 type Level int
@@ -11458,9 +11456,10 @@ func NamespaceForVSecMSystem() string <span class="cov8" title="1">{
 package env
 
 import (
-        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
         "strconv"
         "time"
+
+        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
 )
 
 // MaxPollIntervalForSidecar returns the maximum interval for polling by the
@@ -12176,9 +12175,9 @@ func NameRegExpForWorkload() string <span class="cov8" title="1">{
 package env
 
 import (
-        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
         "os"
 
+        "github.com/vmware-tanzu/secrets-manager/core/constants/env"
         "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
 )
 
@@ -13199,7 +13198,7 @@ func InfoLn(correlationID *string, v ...any) <span class="cov0" title="0">{
 }</span>
 
 // AuditLn logs an audit level message.
-func AuditLn(correlationID *string, v ...any) <span class="cov0" title="0">{
+func AuditLn(correlationID *string, v ...any) <span class="cov8" title="1">{
         logMessage(level.Audit, "[AUDIT]", correlationID, v...)
 }</span>
 
@@ -13450,9 +13449,10 @@ package spiffe
 import (
         "context"
         "errors"
-        "github.com/spiffe/go-spiffe/v2/workloadapi"
-        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
 
+        "github.com/spiffe/go-spiffe/v2/workloadapi"
+
+        "github.com/vmware-tanzu/secrets-manager/core/constants/key"
         "github.com/vmware-tanzu/secrets-manager/core/env"
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
         "github.com/vmware-tanzu/secrets-manager/core/validation"
@@ -14580,9 +14580,10 @@ func (t *JsonTime) UnmarshalJSON(data []byte) error <span class="cov8" title="1"
 
 import (
         "errors"
+        "net/http"
+
         "github.com/spiffe/go-spiffe/v2/spiffeid"
         "github.com/spiffe/go-spiffe/v2/svid/x509svid"
-        "net/http"
 )
 
 // IdFromRequest extracts the SPIFFE ID from the TLS peer certificate of
@@ -14949,374 +14950,6 @@ func Value(template string) (string, error) <span class="cov8" title="1">{
         }
 
         <span class="cov8" title="1">return result, nil</span>
-}
-</pre>
-		
-		<pre class="file" id="file171" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package sentry
-
-import (
-        "context"
-        "encoding/json"
-        "errors"
-        "io"
-        "net/http"
-        "net/url"
-
-        "github.com/spiffe/go-spiffe/v2/spiffeid"
-        "github.com/spiffe/go-spiffe/v2/spiffetls/tlsconfig"
-        "github.com/spiffe/go-spiffe/v2/workloadapi"
-
-        reqres "github.com/vmware-tanzu/secrets-manager/core/entity/v1/reqres/safe"
-        "github.com/vmware-tanzu/secrets-manager/core/env"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-        "github.com/vmware-tanzu/secrets-manager/core/validation"
-        c "github.com/vmware-tanzu/secrets-manager/lib/crypto"
-)
-
-// ErrSecretNotFound is returned when the secret is not found.
-var ErrSecretNotFound = errors.New("secret does not exist")
-
-// Fetch fetches the up-to-date secret that has been registered to the workload.
-//
-//        secret, err := sentry.Fetch()
-//
-// In case of a problem, Fetch will return an empty string and an error explaining
-// what went wrong.
-//
-// Fetch can ONLY be called from a registered workload; and it ONLY delivers
-// the secret that the workload is associated with.
-func Fetch() (reqres.SecretFetchResponse, error) <span class="cov0" title="0">{
-        ctx, cancel := context.WithCancel(context.Background())
-        defer cancel()
-
-        cid, _ := c.RandomString(8)
-        if cid == "" </span><span class="cov0" title="0">{
-                panic("Unable to create a secure correlation id.")</span>
-        }
-
-        <span class="cov0" title="0">var source *workloadapi.X509Source
-
-        source, err := workloadapi.NewX509Source(
-                ctx, workloadapi.WithClientOptions(
-                        workloadapi.WithAddr(env.SpiffeSocketUrl()),
-                ),
-        )
-        if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{},
-                        errors.Join(
-                                err,
-                                errors.New(
-                                        "fetch: failed getting SVID Bundle from the SPIFFE Workload API",
-                                ),
-                        )
-        }</span>
-
-        <span class="cov0" title="0">defer func(s *workloadapi.X509Source) </span><span class="cov0" title="0">{
-                if s == nil </span><span class="cov0" title="0">{
-                        return
-                }</span>
-                <span class="cov0" title="0">err := s.Close()
-                if err != nil </span><span class="cov0" title="0">{
-                        log.InfoLn(&amp;cid, "Fetch: problem closing source: ", err.Error())
-                }</span>
-        }(source)
-
-        <span class="cov0" title="0">svid, err := source.GetX509SVID()
-        if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{},
-                        errors.Join(
-                                err,
-                                errors.New("fetch: error getting SVID from source"),
-                        )
-        }</span>
-
-        // Make sure that we are calling Safe from a workload that VSecM knows about.
-        <span class="cov0" title="0">if !validation.IsWorkload(svid.ID.String()) </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{},
-                        errors.New("fetch: untrusted workload: '" + svid.ID.String() + "'")
-        }</span>
-
-        <span class="cov0" title="0">authorizer := tlsconfig.AdaptMatcher(func(id spiffeid.ID) error </span><span class="cov0" title="0">{
-                if validation.IsSafe(id.String()) </span><span class="cov0" title="0">{
-                        return nil
-                }</span>
-
-                <span class="cov0" title="0">return errors.New("Fetch: I don't know you, and it's crazy: '" + id.String() + "'")</span>
-        })
-
-        <span class="cov0" title="0">p, err := url.JoinPath(env.EndpointUrlForSafe(), "/workload/v1/secrets")
-        if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{},
-                        errors.New("fetch: problem generating server url")
-        }</span>
-
-        <span class="cov0" title="0">client := &amp;http.Client{
-                Transport: &amp;http.Transport{
-                        // Use the connection to serve a single http request only.
-                        // This is not a web server; there is no need to keep the
-                        // connection open for multiple requests. This will also
-                        // save a good chunk of memory, especially when polling
-                        // interval is shorter. [1]
-                        DisableKeepAlives: true,
-                        TLSClientConfig:   tlsconfig.MTLSClientConfig(source, source, authorizer),
-                },
-        }
-
-        log.TraceLn(&amp;cid, "Sentry:Fetch", p)
-        log.TraceLn(&amp;cid, "Sentry:Fetch svid:id: ", svid.ID.String())
-
-        r, err := client.Get(p)
-        if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{}, errors.Join(
-                        err,
-                        errors.New("fetch: problem connecting to VSecM Safe API endpoint"),
-                )
-        }</span>
-
-        <span class="cov0" title="0">defer func(b io.ReadCloser) </span><span class="cov0" title="0">{
-                err := b.Close()
-                if err != nil </span><span class="cov0" title="0">{
-                        if err != nil </span><span class="cov0" title="0">{
-                                log.InfoLn(&amp;cid, "Fetch: problem closing response body: ", err.Error())
-                        }</span>
-                }
-        }(r.Body)
-
-        // Related to [1]. Hint the server that we wish to close the connection
-        // as soon as we are done with it.
-        <span class="cov0" title="0">r.Close = true
-
-        if r.StatusCode == http.StatusNotFound </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{}, ErrSecretNotFound
-        }</span>
-
-        <span class="cov0" title="0">body, err := io.ReadAll(r.Body)
-        if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{}, errors.Join(
-                        err,
-                        errors.New(
-                                "unable to read the response body from VSecM Safe API endpoint",
-                        ),
-                )
-        }</span>
-
-        <span class="cov0" title="0">var sfr reqres.SecretFetchResponse
-        err = json.Unmarshal(body, &amp;sfr)
-        if err != nil </span><span class="cov0" title="0">{
-                return reqres.SecretFetchResponse{}, errors.Join(
-                        err,
-                        errors.New("unable to deserialize response"),
-                )
-        }</span>
-
-        <span class="cov0" title="0">return sfr, nil</span>
-}
-</pre>
-		
-		<pre class="file" id="file172" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package sentry
-
-import (
-        "bufio"
-        "errors"
-        "os"
-
-        "github.com/vmware-tanzu/secrets-manager/core/env"
-)
-
-func saveData(data string) error <span class="cov0" title="0">{
-        path := env.SecretsPathForSidecar()
-
-        f, err := os.Create(path)
-        if err != nil </span><span class="cov0" title="0">{
-                return errors.Join(
-                        err,
-                        errors.New("error saving data"),
-                )
-        }</span>
-
-        <span class="cov0" title="0">w := bufio.NewWriter(f)
-        _, err = w.WriteString(data)
-        if err != nil </span><span class="cov0" title="0">{
-                return errors.Join(
-                        err,
-                        errors.New("error saving data"),
-                )
-        }</span>
-
-        <span class="cov0" title="0">err = w.Flush()
-        if err != nil </span><span class="cov0" title="0">{
-                return errors.Join(
-                        err,
-                        errors.New("error flushing writer"),
-                )
-        }</span>
-
-        <span class="cov0" title="0">return nil</span>
-}
-
-func fetchSecrets() error <span class="cov0" title="0">{
-        r, eFetch := Fetch()
-
-        // VSecM Safe was successfully queried, but no secrets found.
-        // This means someone has deleted the secret. We cannot let
-        // the workload linger with the existing secret, so we remove
-        // it from the workload too.
-        //
-        // If the user wants a more fine-tuned control for this case,
-        // that is: if the user wants to keep the existing secret even
-        // if it has been deleted from VSecM Safe, then the user should
-        // use VSecM SDK directly, instead of using VSecM Sidecar.
-        if errors.Is(eFetch, ErrSecretNotFound) </span><span class="cov0" title="0">{
-                return saveData("")
-        }</span>
-
-        <span class="cov0" title="0">v := r.Data
-        if v == "" </span><span class="cov0" title="0">{
-                return nil
-        }</span>
-        <span class="cov0" title="0">return saveData(v)</span>
-}
-</pre>
-		
-		<pre class="file" id="file173" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package sentry
-
-import (
-        "github.com/vmware-tanzu/secrets-manager/core/env"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-        "github.com/vmware-tanzu/secrets-manager/lib/backoff"
-        "github.com/vmware-tanzu/secrets-manager/lib/crypto"
-)
-
-// Watch synchronizes the internal state of the sidecar by talking to
-// VSecM Safe regularly. It periodically calls Fetch behind-the-scenes to
-// get its work done. Once it fetches the secrets, it saves it to
-// the location defined in the `VSECM_SIDECAR_SECRETS_PATH` environment
-// variable (`/opt/vsecm/secrets.json` by default).
-func Watch() <span class="cov0" title="0">{
-        interval := env.PollIntervalForSidecar()
-
-        cid, _ := crypto.RandomString(8)
-        if cid == "" </span><span class="cov0" title="0">{
-                panic("Unable to create a secure correlation id.")</span>
-        }
-
-        <span class="cov0" title="0">for </span><span class="cov0" title="0">{
-                _ = backoff.Retry("sentry.Watch", func() error </span><span class="cov0" title="0">{
-                        err := fetchSecrets()
-                        if err != nil </span><span class="cov0" title="0">{
-                                log.InfoLn(&amp;cid, "Could not fetch secrets", err.Error(),
-                                        ". Will retry in", interval, ".")
-                        }</span>
-                        <span class="cov0" title="0">return err</span>
-                }, backoff.Strategy{
-                        MaxRetries:  10,
-                        Delay:       interval,
-                        Exponential: false,
-                })
-        }
-}
-</pre>
-		
-		<pre class="file" id="file174" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package startup
-
-import "github.com/vmware-tanzu/secrets-manager/sdk/sentry"
-
-func initialized() bool <span class="cov0" title="0">{
-        r, _ := sentry.Fetch()
-        v := r.Data
-        return v != ""
-}</span>
-</pre>
-		
-		<pre class="file" id="file175" style="display: none">/*
-|    Protect your secrets, protect your sensitive data.
-:    Explore VMware Secrets Manager docs at https://vsecm.com/
-&lt;/
-&lt;&gt;/  keep your secrets... secret
-&gt;/
-&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
-&gt;/'  SPDX-License-Identifier: BSD-2-Clause
-*/
-
-package startup
-
-import (
-        "os"
-        "time"
-
-        "github.com/vmware-tanzu/secrets-manager/core/env"
-        log "github.com/vmware-tanzu/secrets-manager/core/log/std"
-        "github.com/vmware-tanzu/secrets-manager/lib/crypto"
-)
-
-// Watch continuously polls the associated secret of the workload to exist.
-// If the secret exists, and it is not empty, the function exits the init
-// container with a success status code (0).
-//
-//   - waitTimeBeforeExit: The duration to wait before a successful exit from
-//     the function.
-func Watch(waitTimeBeforeExit time.Duration) <span class="cov0" title="0">{
-        interval := env.PollIntervalForInitContainer()
-        ticker := time.NewTicker(interval)
-
-        cid, _ := crypto.RandomString(8)
-        if cid == "" </span><span class="cov0" title="0">{
-                panic("Unable to create a secure correlation id.")</span>
-        }
-
-        <span class="cov0" title="0">for </span><span class="cov0" title="0">{
-                select </span>{
-                case &lt;-ticker.C:<span class="cov0" title="0">
-                        log.InfoLn(&amp;cid, "init:: tick")
-                        if initialized() </span><span class="cov0" title="0">{
-                                log.InfoLn(&amp;cid, "initialized... exiting the init process")
-
-                                time.Sleep(waitTimeBeforeExit)
-
-                                os.Exit(0)
-                        }</span>
-                }
-        }
 }
 </pre>
 		
