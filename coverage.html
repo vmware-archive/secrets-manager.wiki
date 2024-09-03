@@ -367,7 +367,7 @@
 				
 				<option value="file155">github.com/vmware-tanzu/secrets-manager/core/template/template.go (90.9%)</option>
 				
-				<option value="file156">github.com/vmware-tanzu/secrets-manager/core/validation/validation.go (45.5%)</option>
+				<option value="file156">github.com/vmware-tanzu/secrets-manager/core/validation/validation.go (51.0%)</option>
 				
 				<option value="file157">github.com/vmware-tanzu/secrets-manager/examples/multiple_secrets/busywait/main.go (0.0%)</option>
 				
@@ -4476,14 +4476,15 @@ var CurrentState = data.Status{
         K8sQueueLen:    0,
         K8sQueueCap:    0,
         NumSecrets:     0,
-        Lock:           sync.RWMutex{},
 }
+
+var currentStateLock sync.RWMutex // Protects access to the CurrentState object.
 
 // Stats returns a copy of the CurrentState Status object, providing a snapshot
 // of the current status of VSecM.
 func Stats() data.Status <span class="cov0" title="0">{
-        CurrentState.Lock.RLock()
-        defer CurrentState.Lock.RUnlock()
+        currentStateLock.RLock()
+        defer currentStateLock.RUnlock()
 
         // Note that this is a side effect.
         // Another alternative would be to update these values in a
@@ -10971,14 +10972,15 @@ type Status struct {
         K8sQueueLen    int
         K8sQueueCap    int
         NumSecrets     int
-        Lock           sync.RWMutex
 }
+
+var statusLock sync.RWMutex // Protects access to the Status struct.
 
 // Increment is a method for the Status struct that increments the NumSecrets
 // field by 1 if the provided secret name is not found in the in-memory store.
 func (s *Status) Increment(name string, loader func(name any) (any, bool)) <span class="cov0" title="0">{
-        s.Lock.Lock()
-        defer s.Lock.Unlock()
+        statusLock.Lock()
+        defer statusLock.Unlock()
         _, ok := loader(name)
         if !ok </span><span class="cov0" title="0">{
                 s.NumSecrets++
@@ -10988,8 +10990,8 @@ func (s *Status) Increment(name string, loader func(name any) (any, bool)) <span
 // Decrement is a method for the Status struct that decrements the NumSecrets
 // field by 1 if the provided secret name is found in the in-memory store.
 func (s *Status) Decrement(name string, loader func(name any) (any, bool)) <span class="cov0" title="0">{
-        s.Lock.Lock()
-        defer s.Lock.Unlock()
+        statusLock.Lock()
+        defer statusLock.Unlock()
         _, ok := loader(name)
         if ok </span><span class="cov0" title="0">{
                 s.NumSecrets--
@@ -13724,7 +13726,6 @@ func IsWorkload(spiffeid string) bool <span class="cov8" title="1">{
                                         " val: " + env.SpiffeIdPrefixForWorkload() +
                                         " trust: " + env.SpiffeTrustDomain(),
                         )</span>
-                        <span class="cov0" title="0">return false</span>
                 }
 
                 <span class="cov8" title="1">nrw := env.NameRegExpForWorkload()
@@ -13738,7 +13739,6 @@ func IsWorkload(spiffeid string) bool <span class="cov8" title="1">{
                                         " val: " + env.NameRegExpForWorkload() +
                                         " trust: " + env.SpiffeTrustDomain(),
                         )</span>
-                        <span class="cov0" title="0">return false</span>
                 }
 
                 <span class="cov8" title="1">match := wre.FindStringSubmatch(spiffeid)
@@ -13766,7 +13766,6 @@ func IsWorkload(spiffeid string) bool <span class="cov8" title="1">{
                                 " val: " + env.NameRegExpForWorkload() +
                                 " trust: " + env.SpiffeTrustDomain(),
                 )</span>
-                <span class="cov0" title="0">return false</span>
         }
 
         <span class="cov0" title="0">wre, err := regexp.Compile(nrw)
@@ -13779,7 +13778,6 @@ func IsWorkload(spiffeid string) bool <span class="cov8" title="1">{
                                 " val: " + env.NameRegExpForWorkload() +
                                 " trust: " + env.SpiffeTrustDomain(),
                 )</span>
-                <span class="cov0" title="0">return false</span>
         }
 
         <span class="cov0" title="0">match := wre.FindStringSubmatch(spiffeid)
@@ -13828,7 +13826,6 @@ func IsSentinel(spiffeid string) bool <span class="cov8" title="1">{
                                         " val: " + env.SpiffeIdPrefixForSentinel() +
                                         " trust: " + env.SpiffeTrustDomain(),
                         )</span>
-                        <span class="cov0" title="0">return false</span>
                 }
 
                 <span class="cov8" title="1">return re.MatchString(spiffeid)</span>
@@ -13875,7 +13872,6 @@ func IsSafe(spiffeid string) bool <span class="cov8" title="1">{
                                         " val: " + env.SpiffeIdPrefixForSafe() +
                                         " trust: " + env.SpiffeTrustDomain(),
                         )</span>
-                        <span class="cov0" title="0">return false</span>
                 }
 
                 <span class="cov8" title="1">return re.MatchString(spiffeid)</span>
