@@ -4773,6 +4773,9 @@ import (
         "github.com/vmware-tanzu/secrets-manager/core/constants/sentinel"
 )
 
+// ParseList adds a flag to the parser for listing all registered workloads.
+// It returns a pointer to a boolean that will be set to true if the flag is
+// used.
 func ParseList(parser *argparse.Parser) *bool <span class="cov8" title="1">{
         return parser.Flag(
                 string(sentinel.List),
@@ -4781,6 +4784,10 @@ func ParseList(parser *argparse.Parser) *bool <span class="cov8" title="1">{
                 })
 }</span>
 
+// ParseDeleteSecret adds a flag to the parser for deleting a secret associated
+// with a workload.
+// It returns a pointer to a boolean that will be set to true if the flag is
+// used.
 func ParseDeleteSecret(parser *argparse.Parser) *bool <span class="cov8" title="1">{
         return parser.Flag(
                 string(sentinel.Remove),
@@ -4790,6 +4797,10 @@ func ParseDeleteSecret(parser *argparse.Parser) *bool <span class="cov8" title="
                 })
 }</span>
 
+// ParseAppendSecret adds a flag to the parser for appending a secret to an
+// existing secret collection.
+// It returns a pointer to a boolean that will be set to true if the flag is
+// used.
 func ParseAppendSecret(parser *argparse.Parser) *bool <span class="cov8" title="1">{
         return parser.Flag(
                 string(sentinel.Join),
@@ -4800,6 +4811,10 @@ func ParseAppendSecret(parser *argparse.Parser) *bool <span class="cov8" title="
                 })
 }</span>
 
+// ParseNamespaces adds a string list argument to the parser for specifying
+// namespaces.
+// It returns a pointer to a slice of strings containing the specified
+// namespaces.
 func ParseNamespaces(parser *argparse.Parser) *[]string <span class="cov8" title="1">{
         return parser.StringList(
                 string(sentinel.Namespace),
@@ -4809,6 +4824,8 @@ func ParseNamespaces(parser *argparse.Parser) *[]string <span class="cov8" title
                 })
 }</span>
 
+// ParseInputKeys adds a string argument to the parser for inputting keys.
+// It returns a pointer to a string containing the input keys.
 func ParseInputKeys(parser *argparse.Parser) *string <span class="cov8" title="1">{
         return parser.String(
                 string(sentinel.Keys),
@@ -4819,6 +4836,9 @@ func ParseInputKeys(parser *argparse.Parser) *string <span class="cov8" title="1
                 })
 }</span>
 
+// ParseWorkload adds a string list argument to the parser for specifying
+// workload names.
+// It returns a pointer to a slice of strings containing the workload names.
 func ParseWorkload(parser *argparse.Parser) *[]string <span class="cov0" title="0">{
         return parser.StringList(
                 string(sentinel.Workload),
@@ -4828,6 +4848,8 @@ func ParseWorkload(parser *argparse.Parser) *[]string <span class="cov0" title="
                 })
 }</span>
 
+// ParseSecret adds a string argument to the parser for specifying a secret.
+// It returns a pointer to a string containing the secret.
 func ParseSecret(parser *argparse.Parser) *string <span class="cov0" title="0">{
         return parser.String(
                 string(sentinel.Secret),
@@ -4837,6 +4859,9 @@ func ParseSecret(parser *argparse.Parser) *string <span class="cov0" title="0">{
                 })
 }</span>
 
+// ParseTemplate adds a string argument to the parser for specifying a
+// transformation template.
+// It returns a pointer to a string containing the template.
 func ParseTemplate(parser *argparse.Parser) *string <span class="cov0" title="0">{
         return parser.String(
                 string(sentinel.Transformation),
@@ -4846,6 +4871,9 @@ func ParseTemplate(parser *argparse.Parser) *string <span class="cov0" title="0"
                 })
 }</span>
 
+// ParseFormat adds a string argument to the parser for specifying the output
+// format.
+// It returns a pointer to a string containing the format.
 func ParseFormat(parser *argparse.Parser) *string <span class="cov0" title="0">{
         return parser.String(
                 string(sentinel.Format),
@@ -4857,6 +4885,9 @@ func ParseFormat(parser *argparse.Parser) *string <span class="cov0" title="0">{
                 })
 }</span>
 
+// ParseEncrypt adds a flag to the parser for encrypting or decrypting secrets.
+// It returns a pointer to a boolean that will be set to true if the flag is
+// used.
 func ParseEncrypt(parser *argparse.Parser) *bool <span class="cov8" title="1">{
         return parser.Flag(
                 string(sentinel.Encrypt),
@@ -4868,6 +4899,9 @@ func ParseEncrypt(parser *argparse.Parser) *bool <span class="cov8" title="1">{
                 })
 }</span>
 
+// ParseExpires adds a string argument to the parser for specifying the
+// expiration date of a secret.
+// It returns a pointer to a string containing the expiration date.
 func ParseExpires(parser *argparse.Parser) *string <span class="cov8" title="1">{
         return parser.String(
                 string(sentinel.Expires),
@@ -4877,6 +4911,9 @@ func ParseExpires(parser *argparse.Parser) *string <span class="cov8" title="1">
                 })
 }</span>
 
+// ParseNotBefore adds a string argument to the parser for specifying the
+// start date of a secret's validity.
+// It returns a pointer to a string containing the start date.
 func ParseNotBefore(parser *argparse.Parser) *string <span class="cov8" title="1">{
         return parser.String(
                 string(sentinel.NotBefore),
@@ -5065,65 +5102,97 @@ import (
         "github.com/vmware-tanzu/secrets-manager/core/spiffe"
 )
 
+// OSFileOpener is a struct that provides a method to open files.
 type OSFileOpener struct{}
 
+// Open opens the named file and returns an *os.File.
 func (OSFileOpener) Open(name string) (*os.File, error) <span class="cov0" title="0">{
         return os.Open(name)
 }</span>
 
+// EnvConfigReader is a struct that provides methods to read environment
+// configurations.
 type EnvConfigReader struct{}
 
+// InitCommandPathForSentinel returns the path for the sentinel
+// initialization command.
 func (EnvConfigReader) InitCommandPathForSentinel() string <span class="cov0" title="0">{
         return env.InitCommandPathForSentinel()
 }</span>
 
+// InitCommandRunnerWaitBeforeExecIntervalForSentinel returns the wait interval
+// before executing the sentinel initialization command.
 func (EnvConfigReader) InitCommandRunnerWaitBeforeExecIntervalForSentinel() time.Duration <span class="cov0" title="0">{
         return env.InitCommandRunnerWaitBeforeExecIntervalForSentinel()
 }</span>
 
+// InitCommandRunnerWaitIntervalBeforeInitComplete returns the wait interval
+// before the initialization is complete.
 func (EnvConfigReader) InitCommandRunnerWaitIntervalBeforeInitComplete() time.Duration <span class="cov0" title="0">{
         return env.InitCommandRunnerWaitIntervalBeforeInitComplete()
 }</span>
 
+// NamespaceForVSecMSystem returns the namespace for the VSecM system.
 func (EnvConfigReader) NamespaceForVSecMSystem() string <span class="cov0" title="0">{
         return env.NamespaceForVSecMSystem()
 }</span>
 
+// StandardLogger is a struct that provides logging methods.
 type StandardLogger struct{}
 
+// InfoLn logs info level messages.
 func (StandardLogger) InfoLn(correlationID *string, v ...interface{}) <span class="cov0" title="0">{
         std.InfoLn(correlationID, v...)
 }</span>
+
+// ErrorLn logs error level messages.
 func (StandardLogger) ErrorLn(correlationID *string, v ...interface{}) <span class="cov0" title="0">{
         std.ErrorLn(correlationID, v...)
 }</span>
+
+// TraceLn logs trace level messages.
 func (StandardLogger) TraceLn(correlationID *string, v ...interface{}) <span class="cov0" title="0">{
         std.TraceLn(correlationID, v...)
 }</span>
+
+// WarnLn logs warning level messages.
 func (StandardLogger) WarnLn(correlationID *string, v ...interface{}) <span class="cov0" title="0">{
         std.WarnLn(correlationID, v...)
 }</span>
+
+// FatalLn logs fatal level messages.
 func (StandardLogger) FatalLn(correlationID *string, v ...interface{}) <span class="cov0" title="0">{
         std.FatalLn(correlationID, v...)
 }</span>
 
+// SafeClient is a struct that provides methods to interact with the safe.
 type SafeClient struct{}
 
-func (SafeClient) Check(ctx context.Context, src *workloadapi.X509Source) error <span class="cov0" title="0">{
+// Check performs a check operation using the provided context and X509Source.
+func (SafeClient) Check(ctx context.Context,
+        src *workloadapi.X509Source) error <span class="cov0" title="0">{
         return safe.Check(ctx, src)
 }</span>
 
-func (SafeClient) CheckInitialization(ctx context.Context, src *workloadapi.X509Source) (bool, error) <span class="cov0" title="0">{
+// CheckInitialization checks the initialization status using the provided
+// context and X509Source.
+func (SafeClient) CheckInitialization(ctx context.Context,
+        src *workloadapi.X509Source) (bool, error) <span class="cov0" title="0">{
         return safe.CheckInitialization(ctx, src)
 }</span>
 
+// Post sends a SentinelCommand to the safe using the provided context.
 func (SafeClient) Post(ctx context.Context, sc data.SentinelCommand) error <span class="cov0" title="0">{
         return safe.Post(ctx, sc)
 }</span>
 
+// SpiffeClient is a struct that provides methods to interact with SPIFFE.
 type SpiffeClient struct{}
 
-func (SpiffeClient) AcquireSourceForSentinel(ctx context.Context) (*workloadapi.X509Source, bool) <span class="cov0" title="0">{
+// AcquireSourceForSentinel acquires an X509Source for the sentinel using
+// the provided context.
+func (SpiffeClient) AcquireSourceForSentinel(
+        ctx context.Context) (*workloadapi.X509Source, bool) <span class="cov0" title="0">{
         return spiffe.AcquireSourceForSentinel(ctx)
 }</span>
 </pre>
@@ -5153,7 +5222,8 @@ import (
         "github.com/vmware-tanzu/secrets-manager/lib/backoff"
 )
 
-func (i *Initializer) commandFileScanner(cid *string) (*os.File, *bufio.Scanner) <span class="cov8" title="1">{
+func (i *Initializer) commandFileScanner(
+        cid *string) (*os.File, *bufio.Scanner) <span class="cov8" title="1">{
         filePath := i.EnvReader.InitCommandPathForSentinel()
         file, err := i.FileOpener.Open(filePath)
 
@@ -5507,12 +5577,14 @@ import (
         entity "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
 )
 
-// FileOpener is an interface for the file operations that the Sentinel needs to perform.
+// FileOpener is an interface for the file operations that the Sentinel
+// needs to perform.
 type FileOpener interface {
         Open(name string) (*os.File, error)
 }
 
-// EnvReader is an interface for the environment variables that the Sentinel needs to read.
+// EnvReader is an interface for the environment variables that the Sentinel
+// needs to read.
 type EnvReader interface {
         InitCommandPathForSentinel() string
         InitCommandRunnerWaitBeforeExecIntervalForSentinel() time.Duration
@@ -5520,7 +5592,8 @@ type EnvReader interface {
         NamespaceForVSecMSystem() string
 }
 
-// Logger is an interface for the logging operations that the Sentinel needs to perform.
+// Logger is an interface for the logging operations that the Sentinel
+// needs to perform.
 type Logger interface {
         InfoLn(correlationID *string, v ...any)
         ErrorLn(correlationID *string, v ...any)
@@ -5529,16 +5602,20 @@ type Logger interface {
         FatalLn(correlationID *string, v ...any)
 }
 
-// SafeOps is an interface for the Safe operations that the Sentinel needs to perform.
+// SafeOps is an interface for the Safe operations that the Sentinel needs
+// to perform.
 type SafeOps interface {
         Check(ctx context.Context, src *workloadapi.X509Source) error
-        CheckInitialization(ctx context.Context, src *workloadapi.X509Source) (bool, error)
+        CheckInitialization(ctx context.Context,
+                src *workloadapi.X509Source) (bool, error)
         Post(ctx context.Context, sc entity.SentinelCommand) error
 }
 
-// SpiffeOps is an interface for the Spiffe operations that the Sentinel needs to perform.
+// SpiffeOps is an interface for the Spiffe operations that the Sentinel needs
+// to perform.
 type SpiffeOps interface {
-        AcquireSourceForSentinel(ctx context.Context) (*workloadapi.X509Source, bool)
+        AcquireSourceForSentinel(
+                ctx context.Context) (*workloadapi.X509Source, bool)
 }
 
 type Initializer struct {
@@ -5668,7 +5745,8 @@ func withLogger(logger logger) authOption <span class="cov8" title="1">{
         }
 }
 
-// IsAuthorized checks if the JWT (access token) is authorized based on the OAuth 2.0 Token Introspection standard.
+// IsAuthorized checks if the JWT (access token) is authorized based on the
+// OAuth 2.0 Token Introspection standard.
 func (a *auth) IsAuthorized(id string, r *http.Request) bool <span class="cov8" title="1">{
         return a.isAuthorizedJWT(id, r)
 }</span>
@@ -5727,7 +5805,8 @@ func (a *auth) isAuthorizedJWT(cid string, r *http.Request) bool <span class="co
 
         // Create a new HTTP request to the introspection endpoint with the required
         // data.
-        <span class="cov8" title="1">req, err := http.NewRequest("POST", env.OIDCProviderBaseUrlForSentinel(), strings.NewReader(data.Encode()))
+        <span class="cov8" title="1">req, err := http.NewRequest("POST",
+                env.OIDCProviderBaseUrlForSentinel(), strings.NewReader(data.Encode()))
         if err != nil </span><span class="cov0" title="0">{
                 a.log.ErrorLn(&amp;cid, "isAuthorizedJWT: error creating request:", err)
                 return false
@@ -5741,7 +5820,8 @@ func (a *auth) isAuthorizedJWT(cid string, r *http.Request) bool <span class="co
         }</span>
         <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{
                 if err := resp.Body.Close(); err != nil </span><span class="cov0" title="0">{
-                        a.log.ErrorLn(&amp;cid, "isAuthorizedJWT: error closing response body:", err)
+                        a.log.ErrorLn(&amp;cid,
+                                "isAuthorizedJWT: error closing response body:", err)
                 }</span>
         }()
 
@@ -5757,7 +5837,8 @@ func (a *auth) isAuthorizedJWT(cid string, r *http.Request) bool <span class="co
                 return false
         }</span>
 
-        <span class="cov8" title="1">a.log.InfoLn(&amp;cid, "isAuthorizedJWT: token is active:", tokenResponse.Active)
+        <span class="cov8" title="1">a.log.InfoLn(&amp;cid,
+                "isAuthorizedJWT: token is active:", tokenResponse.Active)
         return tokenResponse.Active</span>
 }
 </pre>
@@ -5773,10 +5854,11 @@ import (
         "github.com/vmware-tanzu/secrets-manager/core/entity/v1/data"
 )
 
-// SafeOperations is an interface that defines the methods for safe operations.
+// safeOperations is an interface that defines the methods for safe operations.
 type safeOperations interface {
         GetSecrets(ctx context.Context, r *http.Request, encrypt bool) (string, error)
-        UpdateSecrets(ctx context.Context, r *http.Request, cmd data.SentinelCommand) (string, error)
+        UpdateSecrets(ctx context.Context,
+                r *http.Request, cmd data.SentinelCommand) (string, error)
 }
 
 // Authorizer is an interface that defines the methods for authorizing requests.
@@ -5802,7 +5884,8 @@ func New(safeOps safeOperations, log logger) *Engine <span class="cov0" title="0
         return newEngine(safeOps, newAuth(withLogger(log)), log)
 }</span>
 
-// newEngine creates a new Engine instance with the provided safe operations, authorizer, and logger.
+// newEngine creates a new Engine instance with the provided safe operations,
+// authorizer, and logger.
 // It is used internally by the NewEngine function to create the Engine instance.
 // Better to use NewEngine function to create the Engine instance for unit testing.
 func newEngine(safeOps safeOperations, auth authorizer, log logger) *Engine <span class="cov8" title="1">{
@@ -5930,7 +6013,8 @@ func (e *Engine) HandleSecrets(w http.ResponseWriter, r *http.Request) <span cla
 
 // handleListSecrets handles the listing of secrets.
 // It retrieves the secrets from the safe and sends them to the client.
-func (e *Engine) handleListSecrets(ctx context.Context, w http.ResponseWriter, r *http.Request, req *sentinel.SecretRequest) <span class="cov8" title="1">{
+func (e *Engine) handleListSecrets(ctx context.Context,
+        w http.ResponseWriter, r *http.Request, req *sentinel.SecretRequest) <span class="cov8" title="1">{
         secrets, err := e.safeOperations.GetSecrets(ctx, r, req.Encrypt)
         if err != nil </span><span class="cov0" title="0">{
                 http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -5962,14 +6046,16 @@ func (e *Engine) validateModifyRequest(req *sentinel.SecretRequest) error <span 
                 req.Namespaces = []string{defaultNamespace}
         }</span>
 
-        <span class="cov8" title="1">if !isValidSecretModification(req.Workloads, req.Encrypt, req.SerializedRootKeys, req.Secret, req.Delete) </span><span class="cov8" title="1">{
+        <span class="cov8" title="1">if !isValidSecretModification(req.Workloads, req.Encrypt,
+                req.SerializedRootKeys, req.Secret, req.Delete) </span><span class="cov8" title="1">{
                 return ErrInvalidInput
         }</span>
         <span class="cov8" title="1">return nil</span>
 }
 
 // createSentinelCommand creates a SentinelCommand from a SecretRequest.
-func (e *Engine) createSentinelCommand(req *sentinel.SecretRequest) data.SentinelCommand <span class="cov8" title="1">{
+func (e *Engine) createSentinelCommand(
+        req *sentinel.SecretRequest) data.SentinelCommand <span class="cov8" title="1">{
         return data.SentinelCommand{
                 WorkloadIds:        req.Workloads,
                 Secret:             req.Secret,
@@ -6288,7 +6374,8 @@ func respond(cid *string, r *http.Response) (string, error) <span class="cov0" t
                 }</span>
                 <span class="cov0" title="0">err := b.Close()
                 if err != nil </span><span class="cov0" title="0">{
-                        log.Println(cid, "Post: Problem closing request body : %v", err.Error())
+                        log.Println(cid, "Post: Problem closing request body : %v",
+                                err.Error())
                 }</span>
         }(r.Body)
 
@@ -6506,7 +6593,8 @@ func Post(
                 <span class="cov0" title="0">proceed := &lt;-proceedChan
 
                 if !proceed </span><span class="cov0" title="0">{
-                        return "", printPayloadError(cid, errors.New("post: Could not proceed"))
+                        return "", printPayloadError(cid,
+                                errors.New("post: Could not proceed"))
                 }</span>
 
                 <span class="cov0" title="0">authorizer := createAuthorizer()
@@ -6667,8 +6755,10 @@ import (
 
 // SafeOperations is an interface that defines the methods for safe operations.
 type SafeOperations interface {
-        GetSecrets(ctx context.Context, r *http.Request, encrypt bool) (string, error)
-        UpdateSecrets(ctx context.Context, r *http.Request, cmd data.SentinelCommand) (string, error)
+        GetSecrets(ctx context.Context,
+                r *http.Request, encrypt bool) (string, error)
+        UpdateSecrets(ctx context.Context,
+                r *http.Request, cmd data.SentinelCommand) (string, error)
 }
 
 // Authorizer is an interface that defines the methods for authorizing requests.
@@ -6682,26 +6772,43 @@ type Logger interface {
         ErrorLn(correlationID *string, v ...any)
 }
 
+// SafeClient implements the SafeOperations interface for interacting
+// with the VSecM Safe.
 type SafeClient struct{}
 
 var _ SafeOperations = (*SafeClient)(nil)
 
-func (SafeClient) GetSecrets(ctx context.Context, r *http.Request, encrypt bool) (string, error) <span class="cov0" title="0">{
+// GetSecrets retrieves secrets from the safe.
+// It takes a context, an HTTP request, and a boolean indicating whether to
+// encrypt the secrets.
+// It returns the secrets as a string and any error encountered.
+func (SafeClient) GetSecrets(ctx context.Context,
+        r *http.Request, encrypt bool) (string, error) <span class="cov0" title="0">{
         return safe.Get(ctx, r, encrypt)
 }</span>
 
-func (SafeClient) UpdateSecrets(ctx context.Context, r *http.Request, cmd data.SentinelCommand) (string, error) <span class="cov0" title="0">{
+// UpdateSecrets updates secrets in the safe.
+// It takes a context, an HTTP request, and a SentinelCommand containing
+// the update details.
+// It returns the result as a string and any error encountered.
+func (SafeClient) UpdateSecrets(ctx context.Context,
+        r *http.Request, cmd data.SentinelCommand) (string, error) <span class="cov0" title="0">{
         return safe.Post(ctx, r, cmd)
 }</span>
 
+// RpcLogger implements the Logger interface for RPC logging.
 type RpcLogger struct{}
 
 var _ Logger = (*RpcLogger)(nil)
 
+// InfoLn logs information messages.
+// It takes a correlation ID and a variable number of arguments to log.
 func (RpcLogger) InfoLn(correlationID *string, v ...any) <span class="cov0" title="0">{
         rpc.InfoLn(correlationID, v...)
 }</span>
 
+// ErrorLn logs error messages.
+// It takes a correlation ID and a variable number of arguments to log.
 func (RpcLogger) ErrorLn(correlationID *string, v ...any) <span class="cov0" title="0">{
         rpc.ErrorLn(correlationID, v...)
 }</span>
@@ -6745,8 +6852,8 @@ import (
 func Serve() <span class="cov0" title="0">{
         mux := http.NewServeMux()
 
-        engine := engine.New(&amp;SafeClient{}, &amp;RpcLogger{})
-        mux.HandleFunc("/secrets", engine.HandleSecrets)
+        srv := engine.New(&amp;SafeClient{}, &amp;RpcLogger{})
+        mux.HandleFunc("/secrets", srv.HandleSecrets)
 
         port := env.SentinelOIDCResourceServerPort()
         log.Println("VSecM Server started at " + port)
@@ -11322,8 +11429,8 @@ import (
         "github.com/vmware-tanzu/secrets-manager/core/constants/env"
 )
 
-// PollIntervalForInitContainer returns the time interval between each poll in the
-// Watch function. The interval is specified in milliseconds as the
+// PollIntervalForInitContainer returns the time interval between each poll in
+// the Watch function. The interval is specified in milliseconds as the
 // VSECM_INIT_CONTAINER_POLL_INTERVAL environment variable.  If the environment
 // variable is not set or is not a valid integer value, the function returns the
 // default interval of 5000 milliseconds.
@@ -11624,7 +11731,8 @@ func MaxPollIntervalForSidecar() time.Duration <span class="cov8" title="1">{
 // `VSECM_SIDECAR_EXPONENTIAL_BACKOFF_MULTIPLIER` or returns 2 as default.
 func ExponentialBackoffMultiplierForSidecar() int64 <span class="cov8" title="1">{
         p := env.Value(env.VSecMSidecarExponentialBackoffMultiplier)
-        d, _ := strconv.Atoi(string(env.VSecMSidecarExponentialBackoffMultiplierDefault))
+        d, _ := strconv.Atoi(string(
+                env.VSecMSidecarExponentialBackoffMultiplierDefault))
         if p == "" </span><span class="cov8" title="1">{
                 p = string(env.VSecMSidecarExponentialBackoffMultiplierDefault)
         }</span>
@@ -11756,8 +11864,8 @@ import (
         "github.com/vmware-tanzu/secrets-manager/core/constants/val"
 )
 
-// IvInitializationIntervalForSafe fetches the Initialization Vector (IV) interval
-// from an environment variable. IV is used in AES encryption.
+// IvInitializationIntervalForSafe fetches the Initialization Vector (IV)
+// interval from an environment variable. IV is used in AES encryption.
 //
 // The environment variable used is VSECM_SAFE_IV_INITIALIZATION_INTERVAL.
 // If the environment variable is not set or contains an invalid integer, the
@@ -11783,7 +11891,8 @@ func IvInitializationIntervalForSafe() int <span class="cov8" title="1">{
         <span class="cov8" title="1">return parsedInterval</span>
 }
 
-// SecretBufferSizeForSafe returns the buffer size for the VSecM Safe secret queue.
+// SecretBufferSizeForSafe returns the buffer size for the VSecM Safe secret
+// queue.
 //
 // The buffer size is determined by the environment variable
 // VSECM_SAFE_SECRET_BUFFER_SIZE.
@@ -11809,8 +11918,8 @@ func SecretBufferSizeForSafe() int <span class="cov8" title="1">{
         <span class="cov8" title="1">return l</span>
 }
 
-// K8sSecretBufferSizeForSafe returns the buffer size for the VSecM Safe Kubernetes
-// secret queue.
+// K8sSecretBufferSizeForSafe returns the buffer size for the VSecM Safe
+// Kubernetes secret queue.
 //
 // The buffer size is determined by the environment variable
 // VSECM_SAFE_K8S_SECRET_BUFFER_SIZE.
@@ -11836,8 +11945,8 @@ func K8sSecretBufferSizeForSafe() int <span class="cov8" title="1">{
         <span class="cov8" title="1">return l</span>
 }
 
-// SecretDeleteBufferSizeForSafe returns the buffer size for the VSecM Safe secret
-// deletion queue.
+// SecretDeleteBufferSizeForSafe returns the buffer size for the VSecM Safe
+// secret deletion queue.
 //
 // The buffer size is determined by the environment variable
 // VSECM_SAFE_SECRET_DELETE_BUFFER_SIZE.
@@ -12396,12 +12505,16 @@ import (
 // infiniteDuration is used to indicate that no synchronization should occur.
 const infiniteDuration = time.Duration(math.MaxInt64)
 
-// RootKeySyncIntervalForSafe retrieves the synchronization interval for root keys from an environment variable.
-// If the variable is unset or set to "never", it returns an infinite duration, effectively disabling the synchronization.
+// RootKeySyncIntervalForSafe retrieves the synchronization interval for root
+// keys from an environment variable.
+// If the variable is unset or set to "never", it returns an infinite duration,
+// effectively disabling the synchronization.
 //
 // Returns:
-//   - A time.Duration representing the interval at which root keys should be synchronized.
-//   - Returns an infinite duration if the interval is set to "never" or if there is an error in parsing the interval.
+//   - A time.Duration representing the interval at which root keys should be
+//     synchronized.
+//   - Returns an infinite duration if the interval is set to "never" or if
+//     there is an error in parsing the interval.
 func RootKeySyncIntervalForSafe() time.Duration <span class="cov8" title="1">{
         p := env.Value(env.VSecMSafeSyncRootKeyInterval)
         if p == "" || val.Never(p) </span><span class="cov8" title="1">{
@@ -12416,11 +12529,14 @@ func RootKeySyncIntervalForSafe() time.Duration <span class="cov8" title="1">{
         <span class="cov8" title="1">return time.Duration(i) * time.Millisecond</span>
 }
 
-// SecretsSyncIntervalForSafe retrieves the synchronization interval for secrets from an environment variable.
-// Similar to RootKeySyncIntervalForSafe, it returns an infinite duration if the interval is set to "never" or on error.
+// SecretsSyncIntervalForSafe retrieves the synchronization interval for secrets
+// from an environment variable.
+// Similar to RootKeySyncIntervalForSafe, it returns an infinite duration if
+// the interval is set to "never" or on error.
 //
 // Returns:
-//   - A time.Duration representing the interval at which secrets should be synchronized.
+//   - A time.Duration representing the interval at which secrets should be
+//     synchronized.
 func SecretsSyncIntervalForSafe() time.Duration <span class="cov8" title="1">{
         p := env.Value(env.VSecMSafeSyncSecretsInterval)
         if p == "" || val.Never(p) </span><span class="cov8" title="1">{
