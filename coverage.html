@@ -385,19 +385,27 @@
 				
 				<option value="file164">github.com/vmware-tanzu/secrets-manager/examples/using_sidecar/main.go (0.0%)</option>
 				
-				<option value="file165">github.com/vmware-tanzu/secrets-manager/lib/backoff/retry.go (100.0%)</option>
+				<option value="file165">github.com/vmware-tanzu/secrets-manager/examples/workshop_spiffe_federation/clusters/azmodan/hack/federate.go (0.0%)</option>
 				
-				<option value="file166">github.com/vmware-tanzu/secrets-manager/lib/crypto/crypto.go (83.3%)</option>
+				<option value="file166">github.com/vmware-tanzu/secrets-manager/examples/workshop_spiffe_federation/clusters/baal/hack/federate.go (0.0%)</option>
 				
-				<option value="file167">github.com/vmware-tanzu/secrets-manager/lib/entity/json_time.go (100.0%)</option>
+				<option value="file167">github.com/vmware-tanzu/secrets-manager/examples/workshop_spiffe_federation/clusters/diablo/hack/federate.go (0.0%)</option>
 				
-				<option value="file168">github.com/vmware-tanzu/secrets-manager/lib/spiffe/spiffe.go (81.8%)</option>
+				<option value="file168">github.com/vmware-tanzu/secrets-manager/examples/workshop_spiffe_federation/clusters/mephisto/hack/federate.go (0.0%)</option>
 				
-				<option value="file169">github.com/vmware-tanzu/secrets-manager/lib/system/wait.go (0.0%)</option>
+				<option value="file169">github.com/vmware-tanzu/secrets-manager/lib/backoff/retry.go (100.0%)</option>
 				
-				<option value="file170">github.com/vmware-tanzu/secrets-manager/lib/template/parser.go (87.9%)</option>
+				<option value="file170">github.com/vmware-tanzu/secrets-manager/lib/crypto/crypto.go (83.3%)</option>
 				
-				<option value="file171">github.com/vmware-tanzu/secrets-manager/lib/template/value.go (91.7%)</option>
+				<option value="file171">github.com/vmware-tanzu/secrets-manager/lib/entity/json_time.go (100.0%)</option>
+				
+				<option value="file172">github.com/vmware-tanzu/secrets-manager/lib/spiffe/spiffe.go (81.8%)</option>
+				
+				<option value="file173">github.com/vmware-tanzu/secrets-manager/lib/system/wait.go (0.0%)</option>
+				
+				<option value="file174">github.com/vmware-tanzu/secrets-manager/lib/template/parser.go (87.9%)</option>
+				
+				<option value="file175">github.com/vmware-tanzu/secrets-manager/lib/template/value.go (91.7%)</option>
 				
 				</select>
 			</div>
@@ -2223,6 +2231,16 @@ import (
         log "github.com/vmware-tanzu/secrets-manager/core/log/std"
 )
 
+// Fallback handles requests that don't match any defined routes.
+//
+// It logs the mismatched route, sets the HTTP status to BadRequest,
+// and writes an empty response. If there's an error writing the response,
+// it logs a warning.
+//
+// Parameters:
+//   - cid: A string representing the correlation ID for logging.
+//   - r: The HTTP request that didn't match any routes.
+//   - w: The HTTP response writer to send the response.
 func Fallback(
         cid string, r *http.Request, w http.ResponseWriter,
 ) <span class="cov0" title="0">{
@@ -14553,6 +14571,814 @@ func main() <span class="cov0" title="0">{
 &gt;/'  SPDX-License-Identifier: BSD-2-Clause
 */
 
+package main
+
+import (
+        "bytes"
+        "crypto/tls"
+        "encoding/json"
+        "fmt"
+        "io/ioutil"
+        "net/http"
+        "os"
+        "os/exec"
+        "strings"
+        "text/template"
+)
+
+type TrustDomainInfo struct {
+        Name              string `json:"name"`
+        BundleEndpointURL string `json:"bundleEndpointUrl"`
+        TrustDomain       string `json:"trustDomain"`
+        EndpointSPIFFEID  string `json:"endpointSPIFFEID"`
+}
+
+type Config struct {
+        Diablo       TrustDomainInfo `json:"diablo"`
+        Mephisto     TrustDomainInfo `json:"mephisto"`
+        Baal         TrustDomainInfo `json:"baal"`
+        Azmodan      TrustDomainInfo `json:"azmodan"`
+        FederateWith []string        `json:"federateWith"`
+}
+
+const crTemplate = `apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterFederatedTrustDomain
+metadata:
+  name: {{ .Name }}
+spec:
+  trustDomain: {{ .TrustDomain }}
+  bundleEndpointURL: {{ .BundleEndpointURL }}
+  bundleEndpointProfile:
+    type: https_spiffe
+    endpointSPIFFEID: {{ .EndpointSPIFFEID }}
+  trustDomainBundle: |-
+{{ .TrustDomainBundle | indent 4 }}
+`
+
+func main() <span class="cov0" title="0">{
+        // Read and parse the JSON configuration file
+        configFile, err := os.Open("endpoints.json")
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Println("Error opening config file:", err)
+                return
+        }</span>
+        <span class="cov0" title="0">defer configFile.Close()
+
+        var config Config
+        decoder := json.NewDecoder(configFile)
+        if err := decoder.Decode(&amp;config); err != nil </span><span class="cov0" title="0">{
+                fmt.Println("Error parsing config file:", err)
+                return
+        }</span>
+
+        // Create ClusterFederatedTrustDomain CRs for each federation target
+        <span class="cov0" title="0">for _, target := range config.FederateWith </span><span class="cov0" title="0">{
+                var info TrustDomainInfo
+                switch target </span>{
+                case "diablo":<span class="cov0" title="0">
+                        info = config.Diablo</span>
+                case "mephisto":<span class="cov0" title="0">
+                        info = config.Mephisto</span>
+                case "baal":<span class="cov0" title="0">
+                        info = config.Baal</span>
+                case "azmodan":<span class="cov0" title="0">
+                        info = config.Azmodan</span>
+                default:<span class="cov0" title="0">
+                        fmt.Printf("Unknown federation target: %s\n", target)
+                        continue</span>
+                }
+
+                // Fetch trust domain bundle
+                <span class="cov0" title="0">bundle, err := fetchTrustDomainBundle(info.BundleEndpointURL)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error fetching trust domain bundle for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                // Create CR
+                <span class="cov0" title="0">cr, err := createCR(target, info, bundle)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error creating CR for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                // Apply CR
+                <span class="cov0" title="0">err = applyCR(cr)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error applying CR for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">fmt.Printf("Successfully created and applied CR for %s\n", target)</span>
+        }
+}
+
+func fetchTrustDomainBundle(url string) (string, error) <span class="cov0" title="0">{
+        // Create a new HTTP client with InsecureSkipVerify set to true
+        tr := &amp;http.Transport{
+                TLSClientConfig: &amp;tls.Config{InsecureSkipVerify: true},
+        }
+        client := &amp;http.Client{Transport: tr}
+
+        // Make the GET request
+        resp, err := client.Get(url)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+        <span class="cov0" title="0">defer resp.Body.Close()
+
+        body, err := ioutil.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return string(body), nil</span>
+}
+
+func createCR(name string, info TrustDomainInfo, bundle string) (string, error) <span class="cov0" title="0">{
+        tmpl, err := template.New("cr").Funcs(template.FuncMap{
+                "indent": func(spaces int, v string) string </span><span class="cov0" title="0">{
+                        pad := strings.Repeat(" ", spaces)
+                        return pad + strings.Replace(v, "\n", "\n"+pad, -1)
+                }</span>,
+        }).Parse(crTemplate)
+        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        // Pretty print the JSON bundle
+        <span class="cov0" title="0">var prettyJSON bytes.Buffer
+        err = json.Indent(&amp;prettyJSON, []byte(bundle), "", "  ")
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("error formatting JSON: %v", err)
+        }</span>
+
+        <span class="cov0" title="0">data := struct {
+                Name              string
+                TrustDomain       string
+                BundleEndpointURL string
+                EndpointSPIFFEID  string
+                TrustDomainBundle string
+        }{
+                Name:              name,
+                TrustDomain:       info.TrustDomain,
+                BundleEndpointURL: info.BundleEndpointURL,
+                EndpointSPIFFEID:  info.EndpointSPIFFEID,
+                TrustDomainBundle: prettyJSON.String(),
+        }
+
+        var buf bytes.Buffer
+        if err := tmpl.Execute(&amp;buf, data); err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return buf.String(), nil</span>
+}
+
+func applyCR(cr string) error <span class="cov0" title="0">{
+        // Create a temporary file to store the CR
+        tmpfile, err := ioutil.TempFile("", "cr-*.yaml")
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error creating temporary file: %v", err)
+        }</span>
+        // defer os.Remove(tmpfile.Name())
+
+        // Write the CR to the temporary file
+        <span class="cov0" title="0">if _, err := tmpfile.Write([]byte(cr)); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error writing to temporary file: %v", err)
+        }</span>
+        <span class="cov0" title="0">if err := tmpfile.Close(); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error closing temporary file: %v", err)
+        }</span>
+
+        // Apply the CR using microk8s kubectl
+        <span class="cov0" title="0">cmd := exec.Command("microk8s", "kubectl", "apply", "-f", tmpfile.Name())
+        output, err := cmd.CombinedOutput()
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error applying CR: %v, output: %s", err, string(output))
+        }</span>
+
+        <span class="cov0" title="0">fmt.Printf("Successfully applied CR. Output: %s\n", string(output))
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file166" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package main
+
+import (
+        "bytes"
+        "crypto/tls"
+        "encoding/json"
+        "fmt"
+        "io/ioutil"
+        "net/http"
+        "os"
+        "os/exec"
+        "strings"
+        "text/template"
+)
+
+type TrustDomainInfo struct {
+        Name              string `json:"name"`
+        BundleEndpointURL string `json:"bundleEndpointUrl"`
+        TrustDomain       string `json:"trustDomain"`
+        EndpointSPIFFEID  string `json:"endpointSPIFFEID"`
+}
+
+type Config struct {
+        Diablo       TrustDomainInfo `json:"diablo"`
+        Mephisto     TrustDomainInfo `json:"mephisto"`
+        Baal         TrustDomainInfo `json:"baal"`
+        Azmodan      TrustDomainInfo `json:"azmodan"`
+        FederateWith []string        `json:"federateWith"`
+}
+
+const crTemplate = `apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterFederatedTrustDomain
+metadata:
+  name: {{ .Name }}
+spec:
+  trustDomain: {{ .TrustDomain }}
+  bundleEndpointURL: {{ .BundleEndpointURL }}
+  bundleEndpointProfile:
+    type: https_spiffe
+    endpointSPIFFEID: {{ .EndpointSPIFFEID }}
+  trustDomainBundle: |-
+{{ .TrustDomainBundle | indent 4 }}
+`
+
+func main() <span class="cov0" title="0">{
+        // Read and parse the JSON configuration file
+        configFile, err := os.Open("endpoints.json")
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Println("Error opening config file:", err)
+                return
+        }</span>
+        <span class="cov0" title="0">defer configFile.Close()
+
+        var config Config
+        decoder := json.NewDecoder(configFile)
+        if err := decoder.Decode(&amp;config); err != nil </span><span class="cov0" title="0">{
+                fmt.Println("Error parsing config file:", err)
+                return
+        }</span>
+
+        // Create ClusterFederatedTrustDomain CRs for each federation target
+        <span class="cov0" title="0">for _, target := range config.FederateWith </span><span class="cov0" title="0">{
+                var info TrustDomainInfo
+                switch target </span>{
+                case "diablo":<span class="cov0" title="0">
+                        info = config.Diablo</span>
+                case "mephisto":<span class="cov0" title="0">
+                        info = config.Mephisto</span>
+                case "baal":<span class="cov0" title="0">
+                        info = config.Baal</span>
+                case "azmodan":<span class="cov0" title="0">
+                        info = config.Azmodan</span>
+                default:<span class="cov0" title="0">
+                        fmt.Printf("Unknown federation target: %s\n", target)
+                        continue</span>
+                }
+
+                // Fetch trust domain bundle
+                <span class="cov0" title="0">bundle, err := fetchTrustDomainBundle(info.BundleEndpointURL)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error fetching trust domain bundle for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                // Create CR
+                <span class="cov0" title="0">cr, err := createCR(target, info, bundle)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error creating CR for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                // Apply CR
+                <span class="cov0" title="0">err = applyCR(cr)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error applying CR for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">fmt.Printf("Successfully created and applied CR for %s\n", target)</span>
+        }
+}
+
+func fetchTrustDomainBundle(url string) (string, error) <span class="cov0" title="0">{
+        // Create a new HTTP client with InsecureSkipVerify set to true
+        tr := &amp;http.Transport{
+                TLSClientConfig: &amp;tls.Config{InsecureSkipVerify: true},
+        }
+        client := &amp;http.Client{Transport: tr}
+
+        // Make the GET request
+        resp, err := client.Get(url)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+        <span class="cov0" title="0">defer resp.Body.Close()
+
+        body, err := ioutil.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return string(body), nil</span>
+}
+
+func createCR(name string, info TrustDomainInfo, bundle string) (string, error) <span class="cov0" title="0">{
+        tmpl, err := template.New("cr").Funcs(template.FuncMap{
+                "indent": func(spaces int, v string) string </span><span class="cov0" title="0">{
+                        pad := strings.Repeat(" ", spaces)
+                        return pad + strings.Replace(v, "\n", "\n"+pad, -1)
+                }</span>,
+        }).Parse(crTemplate)
+        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        // Pretty print the JSON bundle
+        <span class="cov0" title="0">var prettyJSON bytes.Buffer
+        err = json.Indent(&amp;prettyJSON, []byte(bundle), "", "  ")
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("error formatting JSON: %v", err)
+        }</span>
+
+        <span class="cov0" title="0">data := struct {
+                Name              string
+                TrustDomain       string
+                BundleEndpointURL string
+                EndpointSPIFFEID  string
+                TrustDomainBundle string
+        }{
+                Name:              name,
+                TrustDomain:       info.TrustDomain,
+                BundleEndpointURL: info.BundleEndpointURL,
+                EndpointSPIFFEID:  info.EndpointSPIFFEID,
+                TrustDomainBundle: prettyJSON.String(),
+        }
+
+        var buf bytes.Buffer
+        if err := tmpl.Execute(&amp;buf, data); err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return buf.String(), nil</span>
+}
+
+func applyCR(cr string) error <span class="cov0" title="0">{
+        // Create a temporary file to store the CR
+        tmpfile, err := ioutil.TempFile("", "cr-*.yaml")
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error creating temporary file: %v", err)
+        }</span>
+        // defer os.Remove(tmpfile.Name())
+
+        // Write the CR to the temporary file
+        <span class="cov0" title="0">if _, err := tmpfile.Write([]byte(cr)); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error writing to temporary file: %v", err)
+        }</span>
+        <span class="cov0" title="0">if err := tmpfile.Close(); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error closing temporary file: %v", err)
+        }</span>
+
+        // Apply the CR using microk8s kubectl
+        <span class="cov0" title="0">cmd := exec.Command("microk8s", "kubectl", "apply", "-f", tmpfile.Name())
+        output, err := cmd.CombinedOutput()
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error applying CR: %v, output: %s", err, string(output))
+        }</span>
+
+        <span class="cov0" title="0">fmt.Printf("Successfully applied CR. Output: %s\n", string(output))
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file167" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package main
+
+import (
+        "bytes"
+        "crypto/tls"
+        "encoding/json"
+        "fmt"
+        "io/ioutil"
+        "net/http"
+        "os"
+        "os/exec"
+        "strings"
+        "text/template"
+)
+
+type TrustDomainInfo struct {
+        Name              string `json:"name"`
+        BundleEndpointURL string `json:"bundleEndpointUrl"`
+        TrustDomain       string `json:"trustDomain"`
+        EndpointSPIFFEID  string `json:"endpointSPIFFEID"`
+}
+
+type Config struct {
+        Diablo       TrustDomainInfo `json:"diablo"`
+        Mephisto     TrustDomainInfo `json:"mephisto"`
+        Baal         TrustDomainInfo `json:"baal"`
+        Azmodan      TrustDomainInfo `json:"azmodan"`
+        FederateWith []string        `json:"federateWith"`
+}
+
+const crTemplate = `apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterFederatedTrustDomain
+metadata:
+  name: {{ .Name }}
+spec:
+  trustDomain: {{ .TrustDomain }}
+  bundleEndpointURL: {{ .BundleEndpointURL }}
+  bundleEndpointProfile:
+    type: https_spiffe
+    endpointSPIFFEID: {{ .EndpointSPIFFEID }}
+  trustDomainBundle: |-
+{{ .TrustDomainBundle | indent 4 }}
+`
+
+func main() <span class="cov0" title="0">{
+        // Read and parse the JSON configuration file
+        configFile, err := os.Open("endpoints.json")
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Println("Error opening config file:", err)
+                return
+        }</span>
+        <span class="cov0" title="0">defer configFile.Close()
+
+        var config Config
+        decoder := json.NewDecoder(configFile)
+        if err := decoder.Decode(&amp;config); err != nil </span><span class="cov0" title="0">{
+                fmt.Println("Error parsing config file:", err)
+                return
+        }</span>
+
+        // Create ClusterFederatedTrustDomain CRs for each federation target
+        <span class="cov0" title="0">for _, target := range config.FederateWith </span><span class="cov0" title="0">{
+                var info TrustDomainInfo
+                switch target </span>{
+                case "diablo":<span class="cov0" title="0">
+                        info = config.Diablo</span>
+                case "mephisto":<span class="cov0" title="0">
+                        info = config.Mephisto</span>
+                case "baal":<span class="cov0" title="0">
+                        info = config.Baal</span>
+                case "azmodan":<span class="cov0" title="0">
+                        info = config.Azmodan</span>
+                default:<span class="cov0" title="0">
+                        fmt.Printf("Unknown federation target: %s\n", target)
+                        continue</span>
+                }
+
+                // Fetch trust domain bundle
+                <span class="cov0" title="0">bundle, err := fetchTrustDomainBundle(info.BundleEndpointURL)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error fetching trust domain bundle for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                // Create CR
+                <span class="cov0" title="0">cr, err := createCR(target, info, bundle)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error creating CR for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                // Apply CR
+                <span class="cov0" title="0">err = applyCR(cr)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error applying CR for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">fmt.Printf("Successfully created and applied CR for %s\n", target)</span>
+        }
+}
+
+func fetchTrustDomainBundle(url string) (string, error) <span class="cov0" title="0">{
+        // Create a new HTTP client with InsecureSkipVerify set to true
+        tr := &amp;http.Transport{
+                TLSClientConfig: &amp;tls.Config{InsecureSkipVerify: true},
+        }
+        client := &amp;http.Client{Transport: tr}
+
+        // Make the GET request
+        resp, err := client.Get(url)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+        <span class="cov0" title="0">defer resp.Body.Close()
+
+        body, err := ioutil.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return string(body), nil</span>
+}
+
+func createCR(name string, info TrustDomainInfo, bundle string) (string, error) <span class="cov0" title="0">{
+        tmpl, err := template.New("cr").Funcs(template.FuncMap{
+                "indent": func(spaces int, v string) string </span><span class="cov0" title="0">{
+                        pad := strings.Repeat(" ", spaces)
+                        return pad + strings.Replace(v, "\n", "\n"+pad, -1)
+                }</span>,
+        }).Parse(crTemplate)
+        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        // Pretty print the JSON bundle
+        <span class="cov0" title="0">var prettyJSON bytes.Buffer
+        err = json.Indent(&amp;prettyJSON, []byte(bundle), "", "  ")
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("error formatting JSON: %v", err)
+        }</span>
+
+        <span class="cov0" title="0">data := struct {
+                Name              string
+                TrustDomain       string
+                BundleEndpointURL string
+                EndpointSPIFFEID  string
+                TrustDomainBundle string
+        }{
+                Name:              name,
+                TrustDomain:       info.TrustDomain,
+                BundleEndpointURL: info.BundleEndpointURL,
+                EndpointSPIFFEID:  info.EndpointSPIFFEID,
+                TrustDomainBundle: prettyJSON.String(),
+        }
+
+        var buf bytes.Buffer
+        if err := tmpl.Execute(&amp;buf, data); err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return buf.String(), nil</span>
+}
+
+func applyCR(cr string) error <span class="cov0" title="0">{
+        // Create a temporary file to store the CR
+        tmpfile, err := ioutil.TempFile("", "cr-*.yaml")
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error creating temporary file: %v", err)
+        }</span>
+        // defer os.Remove(tmpfile.Name())
+
+        // Write the CR to the temporary file
+        <span class="cov0" title="0">if _, err := tmpfile.Write([]byte(cr)); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error writing to temporary file: %v", err)
+        }</span>
+        <span class="cov0" title="0">if err := tmpfile.Close(); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error closing temporary file: %v", err)
+        }</span>
+
+        // Apply the CR using microk8s kubectl
+        <span class="cov0" title="0">cmd := exec.Command("microk8s", "kubectl", "apply", "-f", tmpfile.Name())
+        output, err := cmd.CombinedOutput()
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error applying CR: %v, output: %s", err, string(output))
+        }</span>
+
+        <span class="cov0" title="0">fmt.Printf("Successfully applied CR. Output: %s\n", string(output))
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file168" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
+package main
+
+import (
+        "bytes"
+        "crypto/tls"
+        "encoding/json"
+        "fmt"
+        "io/ioutil"
+        "net/http"
+        "os"
+        "os/exec"
+        "strings"
+        "text/template"
+)
+
+type TrustDomainInfo struct {
+        Name              string `json:"name"`
+        BundleEndpointURL string `json:"bundleEndpointUrl"`
+        TrustDomain       string `json:"trustDomain"`
+        EndpointSPIFFEID  string `json:"endpointSPIFFEID"`
+}
+
+type Config struct {
+        Diablo       TrustDomainInfo `json:"diablo"`
+        Mephisto     TrustDomainInfo `json:"mephisto"`
+        Baal         TrustDomainInfo `json:"baal"`
+        Azmodan      TrustDomainInfo `json:"azmodan"`
+        FederateWith []string        `json:"federateWith"`
+}
+
+const crTemplate = `apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterFederatedTrustDomain
+metadata:
+  name: {{ .Name }}
+spec:
+  trustDomain: {{ .TrustDomain }}
+  bundleEndpointURL: {{ .BundleEndpointURL }}
+  bundleEndpointProfile:
+    type: https_spiffe
+    endpointSPIFFEID: {{ .EndpointSPIFFEID }}
+  trustDomainBundle: |-
+{{ .TrustDomainBundle | indent 4 }}
+`
+
+func main() <span class="cov0" title="0">{
+        // Read and parse the JSON configuration file
+        configFile, err := os.Open("endpoints.json")
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Println("Error opening config file:", err)
+                return
+        }</span>
+        <span class="cov0" title="0">defer configFile.Close()
+
+        var config Config
+        decoder := json.NewDecoder(configFile)
+        if err := decoder.Decode(&amp;config); err != nil </span><span class="cov0" title="0">{
+                fmt.Println("Error parsing config file:", err)
+                return
+        }</span>
+
+        // Create ClusterFederatedTrustDomain CRs for each federation target
+        <span class="cov0" title="0">for _, target := range config.FederateWith </span><span class="cov0" title="0">{
+                var info TrustDomainInfo
+                switch target </span>{
+                case "diablo":<span class="cov0" title="0">
+                        info = config.Diablo</span>
+                case "mephisto":<span class="cov0" title="0">
+                        info = config.Mephisto</span>
+                case "baal":<span class="cov0" title="0">
+                        info = config.Baal</span>
+                case "azmodan":<span class="cov0" title="0">
+                        info = config.Azmodan</span>
+                default:<span class="cov0" title="0">
+                        fmt.Printf("Unknown federation target: %s\n", target)
+                        continue</span>
+                }
+
+                // Fetch trust domain bundle
+                <span class="cov0" title="0">bundle, err := fetchTrustDomainBundle(info.BundleEndpointURL)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error fetching trust domain bundle for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                // Create CR
+                <span class="cov0" title="0">cr, err := createCR(target, info, bundle)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error creating CR for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                // Apply CR
+                <span class="cov0" title="0">err = applyCR(cr)
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Printf("Error applying CR for %s: %v\n", target, err)
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">fmt.Printf("Successfully created and applied CR for %s\n", target)</span>
+        }
+}
+
+func fetchTrustDomainBundle(url string) (string, error) <span class="cov0" title="0">{
+        // Create a new HTTP client with InsecureSkipVerify set to true
+        tr := &amp;http.Transport{
+                TLSClientConfig: &amp;tls.Config{InsecureSkipVerify: true},
+        }
+        client := &amp;http.Client{Transport: tr}
+
+        // Make the GET request
+        resp, err := client.Get(url)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+        <span class="cov0" title="0">defer resp.Body.Close()
+
+        body, err := ioutil.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return string(body), nil</span>
+}
+
+func createCR(name string, info TrustDomainInfo, bundle string) (string, error) <span class="cov0" title="0">{
+        tmpl, err := template.New("cr").Funcs(template.FuncMap{
+                "indent": func(spaces int, v string) string </span><span class="cov0" title="0">{
+                        pad := strings.Repeat(" ", spaces)
+                        return pad + strings.Replace(v, "\n", "\n"+pad, -1)
+                }</span>,
+        }).Parse(crTemplate)
+        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        // Pretty print the JSON bundle
+        <span class="cov0" title="0">var prettyJSON bytes.Buffer
+        err = json.Indent(&amp;prettyJSON, []byte(bundle), "", "  ")
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("error formatting JSON: %v", err)
+        }</span>
+
+        <span class="cov0" title="0">data := struct {
+                Name              string
+                TrustDomain       string
+                BundleEndpointURL string
+                EndpointSPIFFEID  string
+                TrustDomainBundle string
+        }{
+                Name:              name,
+                TrustDomain:       info.TrustDomain,
+                BundleEndpointURL: info.BundleEndpointURL,
+                EndpointSPIFFEID:  info.EndpointSPIFFEID,
+                TrustDomainBundle: prettyJSON.String(),
+        }
+
+        var buf bytes.Buffer
+        if err := tmpl.Execute(&amp;buf, data); err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return buf.String(), nil</span>
+}
+
+func applyCR(cr string) error <span class="cov0" title="0">{
+        // Create a temporary file to store the CR
+        tmpfile, err := ioutil.TempFile("", "cr-*.yaml")
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error creating temporary file: %v", err)
+        }</span>
+        // defer os.Remove(tmpfile.Name())
+
+        // Write the CR to the temporary file
+        <span class="cov0" title="0">if _, err := tmpfile.Write([]byte(cr)); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error writing to temporary file: %v", err)
+        }</span>
+        <span class="cov0" title="0">if err := tmpfile.Close(); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error closing temporary file: %v", err)
+        }</span>
+
+        // Apply the CR using microk8s kubectl
+        <span class="cov0" title="0">cmd := exec.Command("microk8s", "kubectl", "apply", "-f", tmpfile.Name())
+        output, err := cmd.CombinedOutput()
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error applying CR: %v, output: %s", err, string(output))
+        }</span>
+
+        <span class="cov0" title="0">fmt.Printf("Successfully applied CR. Output: %s\n", string(output))
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file169" style="display: none">/*
+|    Protect your secrets, protect your sensitive data.
+:    Explore VMware Secrets Manager docs at https://vsecm.com/
+&lt;/
+&lt;&gt;/  keep your secrets... secret
+&gt;/
+&lt;&gt;/' Copyright 2023-present VMware Secrets Manager contributors.
+&gt;/'  SPDX-License-Identifier: BSD-2-Clause
+*/
+
 package backoff
 
 import (
@@ -14718,7 +15544,7 @@ func withDefaults(s Strategy) Strategy <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file166" style="display: none">/*
+		<pre class="file" id="file170" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -14753,7 +15579,7 @@ func RandomString(n int) (string, error) <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file167" style="display: none">/*
+		<pre class="file" id="file171" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -14823,7 +15649,7 @@ func (t *JsonTime) UnmarshalJSON(data []byte) error <span class="cov8" title="1"
 }
 </pre>
 		
-		<pre class="file" id="file168" style="display: none">package spiffe
+		<pre class="file" id="file172" style="display: none">package spiffe
 
 import (
         "errors"
@@ -14904,7 +15730,7 @@ func IdAsString(r *http.Request) string <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file169" style="display: none">/*
+		<pre class="file" id="file173" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -14942,7 +15768,7 @@ func KeepAlive() <span class="cov0" title="0">{
 }
 </pre>
 		
-		<pre class="file" id="file170" style="display: none">/*
+		<pre class="file" id="file174" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
@@ -15117,7 +15943,7 @@ func parseLength(s string) (int, error) <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file171" style="display: none">/*
+		<pre class="file" id="file175" style="display: none">/*
 |    Protect your secrets, protect your sensitive data.
 :    Explore VMware Secrets Manager docs at https://vsecm.com/
 &lt;/
