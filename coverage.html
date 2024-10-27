@@ -375,7 +375,7 @@
 				
 				<option value="file159">github.com/vmware-tanzu/secrets-manager/core/probe/privates.go (50.0%)</option>
 				
-				<option value="file160">github.com/vmware-tanzu/secrets-manager/core/probe/probe.go (84.4%)</option>
+				<option value="file160">github.com/vmware-tanzu/secrets-manager/core/probe/probe.go (81.2%)</option>
 				
 				<option value="file161">github.com/vmware-tanzu/secrets-manager/core/spiffe/spiffe.go (0.0%)</option>
 				
@@ -5444,10 +5444,11 @@ func main() <span class="cov0" title="0">{
 
         http.HandleFunc("/webhook", nets.Webhook)
 
-        // Has side effect of initializing jwt token if provided.
-        tlsConfig := nets.TlsConfig()
-
         if env.ScoutTlsEnabled() </span><span class="cov0" title="0">{
+                log.InfoLn(&amp;id, "scout: TLS enabled")
+
+                tlsConfig := nets.TlsConfig()
+
                 server := &amp;http.Server{
                         Addr:      env.ScoutHttpPort(),
                         TLSConfig: tlsConfig,
@@ -5462,7 +5463,9 @@ func main() <span class="cov0" title="0">{
                 }</span>
 
                 <span class="cov0" title="0">return</span>
-        }
+        } else<span class="cov0" title="0"> {
+                log.InfoLn(&amp;id, "scout: TLS disabled")
+        }</span>
 
         <span class="cov0" title="0">log.InfoLn(&amp;id, "Server is running on", env.ScoutHttpPort())
         server := &amp;http.Server{
@@ -5654,7 +5657,6 @@ import (
         "fmt"
         "github.com/spiffe/vsecm-sdk-go/sentry"
         "log"
-        "strings"
 )
 
 var (
@@ -5684,17 +5686,23 @@ func TlsConfig() *tls.Config <span class="cov0" title="0">{
                 value := secret["value"].(string)
 
                 switch name </span>{
+                // do this initialization elsewhere
+                // also you might need a lock since jwtsecret is a shared resource.
                 //case "raw:vsecm-scout-jwt-secret":
                 //        jwtSecret = value
                 case "raw:vsecm-scout-crt":<span class="cov0" title="0">
                         serverCert = value</span>
                 case "raw:vsecm-scout-key":<span class="cov0" title="0">
                         serverKey = value</span>
-                default:<span class="cov0" title="0">
-                        if strings.HasPrefix(name, "raw:") &amp;&amp;
-                                !strings.HasPrefix(name, "raw:vsecm-scout") </span><span class="cov0" title="0">{
-                                secretsToServe[strings.TrimPrefix(name, "raw:")] = value
-                        }</span>
+
+                        // This is not related to TLS config. Move it elsewhere.
+                        // Ideally, update it in a loop. Also, `secretsToServe` is a shared
+                        // resource; so you might want a thread-safe map for it.
+                        //default:
+                        //        if strings.HasPrefix(name, "raw:") &amp;&amp;
+                        //                !strings.HasPrefix(name, "raw:vsecm-scout") {
+                        //                secretsToServe[strings.TrimPrefix(name, "raw:")] = value
+                        //        }
                 }
         }
 
@@ -14972,7 +14980,7 @@ func CreateLiveness() chan bool <span class="cov8" title="1">{
                                 ready &lt;- true
                                 return
                         }</span>
-                        <span class="cov8" title="1">time.Sleep(100 * time.Millisecond)</span> // Wait before retrying
+                        <span class="cov0" title="0">time.Sleep(100 * time.Millisecond)</span> // Wait before retrying
                 }
         }()
 
