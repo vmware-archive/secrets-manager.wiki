@@ -301,7 +301,7 @@
 				
 				<option value="file122">github.com/vmware-tanzu/secrets-manager/core/entity/v1/data/command.go (100.0%)</option>
 				
-				<option value="file123">github.com/vmware-tanzu/secrets-manager/core/entity/v1/data/convert.go (88.3%)</option>
+				<option value="file123">github.com/vmware-tanzu/secrets-manager/core/entity/v1/data/convert.go (93.3%)</option>
 				
 				<option value="file124">github.com/vmware-tanzu/secrets-manager/core/entity/v1/data/crypto.go (100.0%)</option>
 				
@@ -12166,7 +12166,7 @@ func transform(
         jsonData := strings.TrimSpace(value)
 
         parsedString := ""
-        if tmpStr == "" </span><span class="cov0" title="0">{
+        if tmpStr == "" </span><span class="cov8" title="1">{
                 parsedString = jsonData
         }</span> else<span class="cov8" title="1"> {
                 parsedString = tpl.TryParse(tmpStr, jsonData)
@@ -12179,7 +12179,7 @@ func transform(
                 // JSON string.
                 if tpl.ValidJSON(parsedString) </span><span class="cov8" title="1">{
                         return parsedString, nil
-                }</span> else<span class="cov0" title="0"> {
+                }</span> else<span class="cov8" title="1"> {
                         return jsonData, nil
                 }</span>
         case Yaml:<span class="cov8" title="1">
@@ -12196,7 +12196,7 @@ func transform(
                         // returning it.
                         return parsedString, nil
                 }</span>
-        case Raw:<span class="cov0" title="0">
+        case Raw:<span class="cov8" title="1">
                 // If the format is Raw, return the parsed string as is.
                 return parsedString, nil</span>
         default:<span class="cov8" title="1">
